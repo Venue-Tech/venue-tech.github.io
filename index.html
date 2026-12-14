@@ -38,7 +38,11 @@ header{background:var(--band);color:#f1eef4;padding:22px 0 0}
 .btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
 header .btn.ghost{color:#f1eef4}
 .btn.small{min-height:36px;padding:0 14px;font-size:14px}
-.search{display:flex;gap:10px;margin:22px 0 14px;flex-wrap:wrap}
+.search{display:flex;gap:10px;margin:22px 0 14px;flex-wrap:wrap;position:relative}#mlist{display:none!important}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:700;background:#221f27;border:1px solid #3a3541;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:60vh;overflow-y:auto}
+#sugg button{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:8px;width:100%;text-align:left;min-height:54px;padding:8px 14px;border:0;border-bottom:1px solid #2e2a35;background:none;color:#f1eef4;font-size:16px}
+#sugg button:last-child{border-bottom:0}#sugg button[aria-selected=true],#sugg button:hover{background:#2c2833}#sugg .ic{grid-row:1/3;font-size:18px;text-align:center}#sugg small{grid-column:2;color:#a9a3b0;font-size:13px}#sugg mark{background:none;color:#ff6b7f;font-weight:800}
+html.lt #sugg{background:#fff;border-color:#d9d4de;box-shadow:0 10px 30px rgba(0,0,0,.15)}html.lt #sugg button{color:#17151b;border-bottom-color:#eee}html.lt #sugg button[aria-selected=true],html.lt #sugg button:hover{background:#f3f1f5}html.lt #sugg small{color:#5f5a66}html.lt #sugg mark{color:#c41d35}
 .search input,.search select{min-height:46px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;padding:0 14px;font-size:16px;flex:1 1 220px}
 .cities{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 18px}.cities[hidden]{display:none}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3541;background:transparent;color:#d9d4de;white-space:nowrap}
@@ -277,7 +281,8 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
    <input type="file" id="impf" accept="image/*" multiple hidden>
   </div>
   <div class="search">
-   <input id="q" type="search" placeholder="Cerca città o venue…" aria-label="Cerca città o venue">
+   <input id="q" type="search" placeholder="Cerca venue, città o paese…" aria-label="Cerca venue, città o paese" autocomplete="off" role="combobox" aria-controls="sugg" aria-expanded="false">
+   <div id="sugg" role="listbox" hidden></div>
    <select id="sel" aria-label="Scegli la città"></select>
   </div>
   <div class="modes"><button class="chip" id="home" aria-label="Torna alla home">⌂ Home</button><button class="chip" id="mMap" aria-pressed="false">Mappa</button><span id="ctry"></span></div>
@@ -403,8 +408,9 @@ function render(){
  if(!cur&&fromHash&&!render.done){const h=cs.find(c=>slug(c.city)===fromHash);if(h)cur=h.city}if(cs.length)render.done=1;
  const base=selCountry?cs.filter(c=>c.country===selCountry):cs;
  const shown=q?base.filter(c=>(c.city+' '+c.country).toLowerCase().includes(q)||venues.some(v=>v.city===c.city&&(v.name||'').toLowerCase().includes(q))):base;
- $('#cities').hidden=!q;$('#cities').innerHTML=!q?'':shown.map(c=>`<button class="chip" data-c="${esc(c.city)}" aria-pressed="${c.city===cur}">${esc(c.city)}<span>${c.n}</span></button>`).join('')||'<span style="color:#a9a3b0">Nessuna città trovata</span>';
- $('#sel').innerHTML=`<option value=""${cur?'':' selected'}>Scegli una città…</option>`+cs.map(c=>`<option value="${esc(c.city)}"${c.city===cur?' selected':''}>${esc(c.city)}${c.country?' · '+esc(c.country):''}</option>`).join('');
+ $('#cities').hidden=true;$('#cities').innerHTML=!q?'':shown.map(c=>`<button class="chip" data-c="${esc(c.city)}" aria-pressed="${c.city===cur}">${esc(c.city)}<span>${c.n}</span></button>`).join('')||'<span style="color:#a9a3b0">Nessuna città trovata</span>';
+ {const byK={};for(const c of cs)(byK[c.country||'Altro']=byK[c.country||'Altro']||[]).push(c);
+  $('#sel').innerHTML=`<option value=""${cur?'':' selected'}>Scegli una città…</option>`+Object.keys(byK).sort((a,b)=>a.localeCompare(b,'it')).map(k=>`<optgroup label="${esc(k)}">${byK[k].sort((a,b)=>a.city.localeCompare(b.city,'it')).map(c=>`<option value="${esc(c.city)}"${c.city===cur?' selected':''}>${esc(c.city)} (${c.n})</option>`).join('')}</optgroup>`).join('')}
  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.city)}">`).join('');
  $('#plist').innerHTML=[...new Set(venues.map(v=>v.country).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
  const c=cs.find(x=>x.city===cur);
@@ -453,9 +459,33 @@ function card(v){
 
 function pick(c){if(c&&!cur)render.homeY=window.scrollY;cur=c||null;$('#q').value='';render();window.scrollTo({top:$('#hero').offsetTop-0,behavior:'smooth'})}
 $('#cities').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)pick(b.dataset.c)});
-$('#sel').addEventListener('change',e=>pick(e.target.value));
-$('#q').addEventListener('input',()=>{render()});
-$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#cities [data-c]');if(b)pick(b.dataset.c)}});
+$('#sel').addEventListener('change',e=>{if(e.target.value)openCity(e.target.value)});
+// Ricerca con suggerimenti automatici
+const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function hl(t,q){const n=norm(t),i=n.indexOf(q);if(i<0||!q)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+let suggSel=-1;
+function suggest(){const raw=$('#q').value.trim(),q=norm(raw),box=$('#sugg');suggSel=-1;
+ if(!q){box.hidden=true;$('#q').setAttribute('aria-expanded','false');return}
+ const out=[],rank=t=>norm(t).startsWith(q)?0:1;
+ const cs=cities().filter(c=>norm(c.city).includes(q)).sort((a,b)=>rank(a.city)-rank(b.city));
+ const vs=venues.filter(v=>norm(v.name).includes(q)||norm(v.address).includes(q)).sort((a,b)=>rank(a.name)-rank(b.name));
+ const ks=[...new Set(venues.map(v=>v.country).filter(Boolean))].filter(k=>norm(k).includes(q)).sort((a,b)=>rank(a)-rank(b));
+ for(const v of vs.slice(0,6))out.push([rank(v.name)*3+0,`<button type="button" role="option" data-v="${esc(v.id)}"><span class="ic">🎤</span><span>${hl(v.name,q)}</span><small>${esc(v.city)}${v.country?' · '+esc(v.country):''}</small></button>`]);
+ for(const c of cs.slice(0,5))out.push([rank(c.city)*3+1,`<button type="button" role="option" data-c="${esc(c.city)}"><span class="ic">🏙️</span><span>${hl(c.city,q)}</span><small>${esc(c.country||'')} · ${c.n} venue</small></button>`]);
+ for(const k of ks.slice(0,4)){const n=venues.filter(v=>v.country===k).length;out.push([rank(k)*3+2,`<button type="button" role="option" data-k="${esc(k)}"><span class="ic">🗺️</span><span>${hl(k,q)}</span><small>${n} venue · mostra sulla mappa</small></button>`])}
+ box.innerHTML=out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')||'<button type="button" disabled><span class="ic">🔍</span><span>Nessun risultato</span></button>';box.hidden=false;$('#q').setAttribute('aria-expanded','true')}
+function suggGo(b){if(!b||b.disabled)return;$('#sugg').hidden=true;$('#q').value='';$('#q').blur();
+ if(b.dataset.v)goVenue(b.dataset.v);else if(b.dataset.c)openCity(b.dataset.c);
+ else if(b.dataset.k){const pts=venues.filter(v=>v.country===b.dataset.k).map(vLL).filter(Boolean);if(cur){cur=null;render()}
+  setTimeout(()=>{ensureMap();if(LM&&pts.length){LM.invalidateSize();LM.flyToBounds(L.latLngBounds(pts).pad(0.3),{maxZoom:9,duration:0.6});$('#mapbox').scrollIntoView({behavior:'smooth'})}},80)}}
+$('#q').addEventListener('input',suggest);
+$('#q').addEventListener('focus',suggest);
+$('#sugg').addEventListener('pointerdown',e=>e.preventDefault());
+$('#sugg').addEventListener('click',e=>suggGo(e.target.closest('button')));
+$('#q').addEventListener('keydown',e=>{const bs=[...$('#sugg').querySelectorAll('button:not([disabled])')];
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!bs.length)return;suggSel=(suggSel+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.setAttribute('aria-selected',i===suggSel))}
+ else if(e.key==='Enter'){e.preventDefault();suggGo(bs[Math.max(0,suggSel)])}else if(e.key==='Escape'){$('#sugg').hidden=true}});
+$('#q').addEventListener('blur',()=>setTimeout(()=>{$('#sugg').hidden=true},150));
 $('#back').onclick=()=>{if(history.state&&history.state.d)history.back();else{cur=null;render()}};
 window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));const c=cities().find(x=>slug(x.city)===h);const n=c?c.city:null;if(n!==cur){cur=n;render()}});
 function goHome(){selCountry=null;mapLevel='world';try{localStorage.setItem('venue-level','world')}catch(e){}pick(null);window.scrollTo({top:0,behavior:'smooth'})}
@@ -841,7 +871,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v31</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v32</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
