@@ -128,6 +128,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 #map path.has{fill:#7c2532;cursor:pointer}#map path.has:hover{fill:#a82a3e}#map path.sel{fill:var(--red)}
 #map path{vector-effect:non-scaling-stroke}#map[data-lvl=world] path{cursor:pointer}#map[data-lvl=world] path.hl{fill:#5a5363}#map[data-lvl=world] path.hl.has{fill:#a82a3e}#mscope{justify-content:space-between!important;align-items:center}#mscope .mt{color:#f1eef4;font-weight:700;font-size:18px}#mscope .back{min-width:48px;min-height:44px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:22px;cursor:pointer}#mscope .back:hover{background:#2e2a35}#map circle{fill:#fff;stroke:#17151b;stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer}#map circle:hover{fill:#ffd166}#map g.city{cursor:pointer}#map text{fill:#fff;stroke:#1d2a33;paint-order:stroke;font-weight:700;pointer-events:all}
 #map[data-lvl=c] path:not(.sel){display:none}#map[data-lvl=c] text.cn{display:none!important}
+#map text.kn{font-weight:800;letter-spacing:.04em}
 #map text.cn{fill:rgba(241,238,244,.55);font-weight:600;letter-spacing:.02em;pointer-events:none;text-anchor:middle;dominant-baseline:middle;stroke:rgba(20,18,24,.55)}#map text.cn.has{fill:#fff}#map g.city:hover text{fill:#ffd166}.crs{color:#a9a3b0;align-self:center}
 #mlist{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:12px auto 0}
 #mlist button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3541;background:#221f27;color:#f1eef4}
@@ -527,7 +528,7 @@ function scaleMarks(m){const z=curVB[2]/m.W;$('#map').style.setProperty('--z',z)
  document.querySelectorAll('#map circle').forEach(c=>c.setAttribute('r',(+c.dataset.r)*z*1.6));
  document.querySelectorAll('#map g.city text').forEach(t=>{t.setAttribute('font-size',13*z*1.6);t.setAttribute('stroke-width',3*z*1.6)});
  const px=($('#map').clientWidth||m.W)/curVB[2];
- document.querySelectorAll('#map text.cn').forEach(t=>{let f=+t.dataset.f;const sp=f*px;
+ document.querySelectorAll('#map text.cn').forEach(t=>{if(t.classList.contains('kn')){const f=12.5/px;t.style.display='';t.setAttribute('font-size',f);t.setAttribute('stroke-width',f*0.22);return}let f=+t.dataset.f;const sp=f*px;
   if(sp<9){t.style.display='none';return}t.style.display='';if(sp>20)f=20/px;t.setAttribute('font-size',f);t.setAttribute('stroke-width',f*0.22)})}
 async function drawMap(){
  const show=mapOn||!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
@@ -544,16 +545,17 @@ async function drawMap(){
   marks=Object.entries(byCity).map(([c,qs])=>{const x=qs.reduce((s,q)=>s+q[0],0)/qs.length,y=qs.reduce((s,q)=>s+q[1],0)/qs.length;
    return `<g class="city" data-city="${esc(c)}"><circle cx="${x}" cy="${y}" data-r="5"><title>${esc(c)} · ${qs.length} venue</title></circle><text x="${x}" y="${y}" dx="0.6em" dy="0.35em">${esc(c)}</text></g>`}).join('');
  }else marks=venues.filter(v=>vpt(m,v)).map(v=>{const q=vpt(m,v);return `<circle cx="${q[0]}" cy="${q[1]}" data-r="${lvl==='k'?3:2}" data-v="${esc(v.id)}"><title>${esc(v.name)} · ${esc(v.city)}</title></circle>`}).join('');
- let labs='';if(lvl!=='world')labs=m.c.filter(c=>c[4]).map(([n,d,b,k,a,r])=>{const f=Math.min(r*1.15,(r*4.2)/(0.58*n.length));return `<text class="cn${cnt[n]?' has':''}" x="${a[0]}" y="${a[1]}" data-f="${f.toFixed(3)}">${esc(n)}</text>`}).join('');
+ let labs='';if(lvl==='world'){const kc={};for(const v of venues){const k=contOf(m,v.country);if(k)kc[k]=(kc[k]||0)+1}
+  const KL={'Europa':[67,28],'Asia':[47,92],'Africa':[6,20],'Nord America':[47,-100],'Sud America':[-14,-58],'Oceania':[-25,134]};
+  labs=Object.entries(KL).map(([k,[la,lo]])=>{const q=vpt(m,{id:'_',lat:la,lon:lo});if(!q)return '';return `<text class="cn kn${kc[k]?' has':''}" x="${q[0]}" y="${q[1]}" data-f="20">${esc(k)}${kc[k]?` (${kc[k]})`:''}</text>`}).join('')}
+ else labs=m.c.filter(c=>c[4]).map(([n,d,b,k,a,r])=>{const f=Math.min(r*1.15,(r*4.2)/(0.58*n.length));return `<text class="cn${cnt[n]?' has':''}" x="${a[0]}" y="${a[1]}" data-f="${f.toFixed(3)}">${esc(n)}</text>`}).join('');
  svg.dataset.lvl=lvl;svg.innerHTML=m.c.map(([n,d,b,k])=>`<path d="${d}" data-c="${esc(n)}" data-k="${esc(k)}" class="${cnt[n]?'has':''}${n===selCountry?' sel':''}"><title>${esc(lvl==='world'?k:n)}${lvl!=='world'&&cnt[n]?' · '+cnt[n]+' venue':''}</title></path>`).join('')+labs+marks;
  const to=targetVB(m);if(!curVB)svg.setAttribute('viewBox',to.join(' '));
  if(!curVB||!drawMap.last||to.some((x,i)=>Math.abs(x-drawMap.last[i])>0.5)){drawMap.last=to;setVB(m,to)}else scaleMarks(m);
  const vs=venues.filter(v=>v.country===selCountry).sort((a,b)=>(a.city+a.name).localeCompare(b.city+b.name,'it'));
  let chips='';
- if(lvl==='world'){const kc={};for(const v of venues){const k=contOf(m,v.country);if(k)kc[k]=(kc[k]||0)+1}
-  chips=Object.entries(kc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button class="big" data-k="${esc(k)}">${esc(k)}<span>${n}</span></button>`).join('')}
 
- $('#mlist').innerHTML=selCountry?`<div class="vlist">${vs.map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:`<p>${lvl==='world'?'Tocca un continente sulla mappa o scegli qui sotto:':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
+ $('#mlist').innerHTML=selCountry?`<div class="vlist">${vs.map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:`<p>${lvl==='world'?'Tocca un continente per ingrandire.':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
 }
 function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
 function setLevel(l){mapLevel=l;try{localStorage.setItem('venue-level',l)}catch(e){}}
@@ -735,7 +737,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v10</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v11</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
