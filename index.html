@@ -236,6 +236,11 @@ html.lt #mlist p{color:#5f5a66}html.lt #mlist button{border-color:#d9d4de;backgr
 html.lt #mlist .vlist{border-color:#d9d4de;background:#fff}html.lt #mlist button.vrow{border-bottom-color:#e6e2ea;background:transparent;color:#17151b}
 html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f3f1f5}html.lt #mlist .vc{color:#c41d35}html.lt #mlist .vn{color:#17151b}html.lt #mlist .va{color:#5f5a66}
 .who .th{text-decoration:none!important;font-size:15px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 8px}
+.dcard{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px 18px}.dcard h3{margin:2px 0 2px;font-size:22px}.dk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}.dd{margin:4px 0 0;color:var(--mute)}
+.dl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
+.dlist{display:grid;margin-top:8px}.dlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.dlist button:last-child{border-bottom:0}.dlist span{display:grid}.dlist small{color:var(--mute);font-size:13px}.dlist i{font-style:normal;font-size:24px;color:var(--mute)}
+.dtours{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dtours span{padding:6px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}.dtours b{color:var(--red);margin-left:4px}
 .vedi{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--red);background:transparent;color:var(--red);font-weight:700;font-size:14px;cursor:pointer}
 .ptags{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#0b0a0d;scrollbar-width:none}.ptags button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:13px;font-weight:600;white-space:nowrap}.ptags button span{opacity:.6;margin-left:2px}.ptags button[aria-pressed=true]{background:#f1eef4;color:#17151b;border-color:#f1eef4}
 #lbtag{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(40,37,46,.9);border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lbtag.none{border-style:dashed;opacity:.9}#lbtag:disabled{opacity:1}
@@ -306,6 +311,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 </section>
 <main class="wrap">
  <p class="note" id="sample" hidden>Venue di esempio: cancellale o sostituiscile con le tue.</p>
+ <section id="dash" hidden></section>
  <div class="venues" id="list"></div>
 </main>
 
@@ -436,7 +442,7 @@ function render(){
  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.city)}">`).join('');
  $('#plist').innerHTML=[...new Set(venues.map(v=>v.country).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
  const c=cs.find(x=>x.city===cur);
- const wasD=document.body.classList.contains('detail');document.body.classList.toggle('detail',!!c);if(c)$('#bbt').textContent=c.city;
+ const wasD=document.body.classList.contains('detail');$('#dash').hidden=!!c;document.body.classList.toggle('detail',!!c);if(c)$('#bbt').textContent=c.city;
  if(!c&&wasD){if(render.fromFull){render.fromFull=false;setTimeout(()=>{setFull(true,true);try{history.replaceState({mf:1},'')}catch(e){}},0)}else if(render.homeY!=null){const y=render.homeY;setTimeout(()=>window.scrollTo(0,y),60)}}
  drawMap();
  $('#sample').hidden=!venues.some(v=>v.sample);
@@ -444,7 +450,7 @@ function render(){
   const np=venues.reduce((s,v)=>s+allPh(v).length,0),nc=new Set(venues.map(v=>v.country).filter(Boolean)).size;
   $('#city').textContent='Le mie venue';$('#country').textContent='Tocca una città sulla mappa o cercala qui sopra';
   $('#stats').innerHTML=[[venues.length,'venue'],[cs.length,'città'],[nc,'paesi'],[np,'foto']].map(([n,l])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
-  $('#list').innerHTML='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);return;
+  $('#list').innerHTML='';drawDash();if(location.hash)history.replaceState(null,'',location.pathname+location.search);return;
  }
  if(!c){
   $('#city').textContent=venues.length?'—':'Nessuna venue';$('#country').textContent='';$('#stats').innerHTML='';
@@ -463,6 +469,25 @@ const TAGL=Object.fromEntries(TAGS);const phF={};
 function shownPh(v){const a=allPh(v),f=phF[v.id];const r=f?a.filter(p=>p.tag===f):a;return r.length?r:a}
 document.addEventListener('click',e=>{const b=e.target.closest('.vedi');if(!b)return;const v=venues.find(x=>x.id===b.dataset.vt);if(!v)return;lbList=allPh(v).filter(p=>p.tag===b.dataset.tg);if(!lbList.length)return;lbV=v.id;lbI=0;showLb();$('#lb').showModal()});
 document.addEventListener('click',e=>{const b=e.target.closest('.ptags [data-pt]');if(!b)return;const id=b.closest('.ptags').dataset.id;phF[id]=b.dataset.pt||null;render()});
+let myMem=null;
+async function loadMe(){try{const {data}=await sb.from('members').select('*').eq('email',me.email).maybeSingle();myMem=data||null}catch(e){}drawDash()}
+function drawDash(){const box=$('#dash');if(!box||!me||cur)return;box.hidden=false;
+ const now=new Date(),oggi=now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const nome=(myMem&&myMem.label)||me.email.split('@')[0];
+ const exp=myMem&&myMem.expires_at&&myRole!=='admin'?`<li>⏳ Accesso valido fino al <b>${itDate(myMem.expires_at)}</b></li>`:(myRole==='admin'?'':'<li>⏳ Accesso senza scadenza</li>');
+ const last=myMem&&myMem.last_seen?`<li>🕑 Ultimo accesso precedente: ${fmtT(myMem.last_seen)}</li>`:'';
+ const recent=venues.filter(v=>v._u||v.updatedAt).sort((a,b)=>String(b._u||new Date(b.updatedAt||0).toISOString()).localeCompare(String(a._u||new Date(a.updatedAt||0).toISOString()))).slice(0,5);
+ const tours={};for(const v of venues)for(const t of (v.visits||[]))tours[t]=(tours[t]||0)+1;
+ const tl=Object.entries(tours).sort((a,b)=>(b[0].match(/\d{4}/)||[0])[0]-(a[0].match(/\d{4}/)||[0])[0]||b[1]-a[1]).slice(0,8);
+ const untag=photosAll.filter(p=>!p.tag).length,nd=docsAll.length;
+ box.innerHTML=`<div class="dgrid">
+  <div class="dcard"><div class="dk">Oggi</div><h3>Ciao ${esc(nome)} 👋</h3><p class="dd">${esc(oggi.charAt(0).toUpperCase()+oggi.slice(1))}</p><ul class="dl">
+   <li>👤 ${esc(me.email)}</li><li>🔑 Permesso: <b>${esc(RL[myRole]||myRole||'')}</b></li><li>${canDocs?'🔒 Vedi i documenti riservati':'🔒 Documenti riservati non abilitati'}</li>${exp}${last}</ul></div>
+  <div class="dcard"><div class="dk">Aggiornate di recente</div>${recent.length?`<div class="dlist">${recent.map(v=>`<button type="button" data-dv="${esc(v.id)}"><span><b>${esc(v.name)}</b><small>${esc(v.city||'')}${v._u?' · '+fmtT(v._u):''}</small></span><i>›</i></button>`).join('')}</div>`:'<p class="dd">Nessuna modifica recente.</p>'}</div>
+  <div class="dcard"><div class="dk">Tour in archivio</div>${tl.length?`<div class="dtours">${tl.map(([t,n])=>`<span>${esc(t)} <b>${n}</b></span>`).join('')}</div>`:'<p class="dd">Nessuna data.</p>'}</div>
+  <div class="dcard"><div class="dk">Archivio</div><ul class="dl"><li>📷 ${photosAll.length} foto${canPhoto&&untag?` · <b>${untag}</b> senza tag`:''}</li><li>📄 ${canDocs?nd+' documenti riservati':'documenti non visibili'}</li><li>🗺️ ${venues.filter(v=>vLL(v)).length} venue sulla mappa</li></ul></div>
+ </div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dv]');if(b)goVenue(b.dataset.dv)});
 function allPh(v){return photosAll.filter(x=>x.venue_id===v.id).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.created_at).localeCompare(String(b.created_at)))}
 function card(v){
  const allp=allPh(v),ph=shownPh(v);
@@ -792,7 +817,7 @@ function applyRole(){
  canEdit=myRole==='edit'||myRole==='admin';canPhoto=canEdit||myRole==='foto';isAdmin=myRole==='admin';
  $('#add').hidden=!canEdit;$('#fab').hidden=!canEdit;$('#imp').hidden=!isAdmin;$('#shr').hidden=!isAdmin;
 }
-async function loadVenues(){const {data,error}=await sb.from('venues').select('id,data');if(error)throw error;venues=data.map(r=>({...r.data,id:r.id}))}
+async function loadVenues(){const {data,error}=await sb.from('venues').select('id,data,updated_at');if(error)throw error;venues=data.map(r=>({...r.data,id:r.id,_u:r.updated_at}))}
 async function loadPhotos(){const {data,error}=await sb.from('photos').select('*');if(error)throw error;photosAll=data}
 async function signAll(force){
  if(force)for(const k in URLS)delete URLS[k];
@@ -900,12 +925,12 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v34</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v35</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
   $('#theme').onclick=()=>{setTheme(NX[getTheme()]);lab();toast('Tema: '+TH[getTheme()][1])}}
- applyRole();bioInit();sb.rpc('touch_me').then(()=>{},()=>{});if(isAdmin)checkNew();
+ applyRole();bioInit();loadMe().finally(()=>sb.rpc('touch_me').then(()=>{},()=>{}));if(isAdmin)checkNew();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
  try{await Promise.all([loadVenues(),loadPhotos(),loadDocs()]);await signAll()}catch(e){$('#city').textContent='Errore di caricamento';return}
  render();
