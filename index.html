@@ -569,7 +569,8 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
  svg.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey||!curVB)return;e.preventDefault();const p=pt(e.clientX,e.clientY),k=Math.exp(e.deltaY*0.01),r=svg.getBoundingClientRect();
   const w=curVB[2]*k,h=curVB[3]*k;apply([p[0]-(e.clientX-r.left)/r.width*w,p[1]-(e.clientY-r.top)/r.height*h,w,h])},{passive:false});
- document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
+ for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 }
 // Zoom con due dita anche sulla foto a tutto schermo
 {const im=$('#lbi'),pts=new Map();let z={s:1,x:0,y:0},g0=null;
@@ -720,7 +721,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v6</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
@@ -733,7 +734,7 @@ sb.auth.getSession().then(({data})=>start(data.session));
  if(open&&!b.classList.contains('lock')){y=scrollY;b.style.top=-y+'px';b.classList.add('lock')}
  else if(!open&&b.classList.contains('lock')){b.classList.remove('lock');b.style.top='';scrollTo(0,y)}};
  const mo=new MutationObserver(sync);document.querySelectorAll('dialog').forEach(d=>{mo.observe(d,{attributes:true,attributeFilter:['open']});d.addEventListener('close',sync)})}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||document.querySelector('dialog[open]'))return;rl=true;location.reload()})}
 }
 </script>
 </div>
