@@ -557,7 +557,7 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
 {const svg=$('#map'),pts=new Map();let g0=null,moved=false;
  const pt=(x,y)=>{const r=svg.getBoundingClientRect();return [curVB[0]+(x-r.left)/r.width*curVB[2],curVB[1]+(y-r.top)/r.height*curVB[3]]};
  const clampVB=(v)=>{const m=WM;if(!m)return v;let [x,y,w,h]=v;const k=Math.min(1,Math.max(m.W*0.008/w,1));w*=k;h*=k;if(w>m.W){h*=m.W/w;w=m.W}
-  x=Math.min(Math.max(x,-w*0.4),m.W-w*0.6);y=Math.min(Math.max(y,-h*0.4),m.H-h*0.6);return [x,y,w,h]};
+  if(w>=m.W*0.999)return [0,0,m.W,m.H];x=Math.min(Math.max(x,-w*0.25),m.W-w*0.75);y=Math.min(Math.max(y,-h*0.25),m.H-h*0.75);return [x,y,w,h]};
  const apply=v=>{cancelAnimationFrame(vbAnim);curVB=clampVB(v);svg.setAttribute('viewBox',curVB.join(' '));scaleMarks(WM)};
  const snap=()=>{const a=[...pts.values()];const c=a.length>1?[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2]:[a[0].x,a[0].y];
   g0={vb:curVB.slice(),c,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,p:pt(c[0],c[1]),n:a.length}};
@@ -568,9 +568,9 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
    const w=g0.vb[2]*k,h=g0.vb[3]*k;moved=true;apply([g0.p[0]-(c[0]-r.left)/r.width*w,g0.p[1]-(c[1]-r.top)/r.height*h,w,h])}
   else if(a.length===1){const dx=a[0].x-g0.c[0],dy=a[0].y-g0.c[1];if(!moved&&Math.hypot(dx,dy)<8)return;
    if(!moved){try{svg.setPointerCapture(e.pointerId)}catch(_){}}moved=true;apply([g0.vb[0]-dx/r.width*g0.vb[2],g0.vb[1]-dy/r.height*g0.vb[3],g0.vb[2],g0.vb[3]])}});
- const up=e=>{pts.delete(e.pointerId);if(pts.size)snap();else g0=null};
+ const up=e=>{pts.delete(e.pointerId);if(moved)window._mapDragAt=Date.now();if(pts.size)snap();else g0=null};
  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
- svg.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
+
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey||!curVB)return;e.preventDefault();const p=pt(e.clientX,e.clientY),k=Math.exp(e.deltaY*0.01),r=svg.getBoundingClientRect();
   const w=curVB[2]*k,h=curVB[3]*k;apply([p[0]-(e.clientX-r.left)/r.width*w,p[1]-(e.clientY-r.top)/r.height*h,w,h])},{passive:false});
  for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -591,6 +591,7 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
  im.addEventListener('pointerup',up);im.addEventListener('pointercancel',up);
 }
 $('#map').addEventListener('click',e=>{
+ if(Date.now()-(window._mapDragAt||0)<500)return;
  const g=e.target.closest('g.city');if(g){pick(g.dataset.city);return}
  const c=e.target.closest('circle[data-v]');if(c&&mapLevel!=='world'&&!selCountry){goVenue(c.dataset.v);return}
  const p=e.target.closest('path');if(!p)return;const n=p.dataset.c,k=p.dataset.k,has=p.classList.contains('has');
@@ -725,7 +726,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v7</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v8</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
