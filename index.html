@@ -187,7 +187,7 @@ body{touch-action:manipulation}
 .mrow .em small{color:var(--mute)}
 .mrow select,.madd input,.madd select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .mrow .rm{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}
-.madd{display:flex;gap:8px;flex-wrap:wrap}.madd input{flex:1 1 200px}
+.madd{display:flex;gap:8px;flex-wrap:wrap}.madd textarea{flex:1 1 100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}.madd input{flex:1 1 200px}
 </style>
 </head>
 <body>
@@ -278,8 +278,9 @@ body{touch-action:manipulation}
  <p style="margin:0">Solo le email in questa lista possono entrare. Togli una persona e perde subito l'accesso.</p>
  <ul style="margin:0;padding-left:20px"><li><b>Solo visione</b>: vede venue, note e foto.</li><li><b>Solo foto</b>: può anche caricare e scattare foto.</li><li><b>Modifica</b>: può aggiungere e modificare venue ed eliminare foto.</li><li><b>Amministratore</b>: come Modifica, e gestisce questa lista.</li></ul>
  <p style="margin:0">🔒 <b>Documenti riservati</b> (PDP e mappe load out): li vede solo chi ha la spunta.</p>
- <div class="madd"><input id="mnew" type="email" inputmode="email" autocomplete="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><button type="button" class="btn ghost" id="mpick" hidden>📇 Dai contatti</button><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><button type="button" class="btn" id="madd">Aggiungi</button></div>
- <p style="margin:0;color:var(--mute);font-size:14px">Poi mandagli il link del sito: entra con la sua email e il codice che riceve.</p>
+ <div class="madd"><input id="mnew" type="email" inputmode="email" autocomplete="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><button type="button" class="btn ghost" id="mpick" hidden>📇 Dai contatti</button><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><textarea id="mnote" rows="3" placeholder="Nota per il tecnico (facoltativa): arriva insieme all'invito" aria-label="Nota per il tecnico"></textarea><button type="button" class="btn" id="madd">Aggiungi e invita</button></div>
+ <button type="button" class="btn" id="minv" hidden></button>
+ <p style="margin:0;color:var(--mute);font-size:14px">L'invito si apre nella tua app di posta, con il link del sito e la tua nota: controlla e premi Invia. Il tecnico entra con la sua email e il codice che riceve.</p>
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
@@ -626,6 +627,11 @@ $('#shr').onclick=()=>{loadMembers();$('#shd').showModal()};
 if('contacts' in navigator&&'ContactsManager' in window){$('#mpick').hidden=false;$('#mpick').onclick=async()=>{try{const [c]=await navigator.contacts.select(['name','email'],{multiple:false});if(!c)return;const em=(c.email||[])[0];if(!em){toast('Questo contatto non ha email');return}$('#mnew').value=em;if(!$('#mlab').value&&c.name&&c.name[0])$('#mlab').value=c.name[0]}catch(e){toast('Contatti non disponibili')}}}
 $('#shcopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiato')}catch(e){toast(SITE)}};
 async function loadMembers(){const {data,error}=await sb.from('members').select('*').order('added_at');if(error){toast('Errore: '+error.message);return}members=data;renderMembers()}
+function inviteMail(email,label){
+ const nota=$('#mnote').value.trim();const nome=label?(' '+label.split(' ')[0]):'';
+ const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
+ location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Accesso archivio venue')+'&body='+encodeURIComponent(body);
+}
 function renderMembers(){
  const box=$('#memlist');box.innerHTML='';
  for(const m of members){
@@ -641,13 +647,16 @@ function renderMembers(){
   const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:22px;height:22px';cb.checked=m.role==='admin'||!!m.docs;cb.disabled=m.role==='admin';
   cb.onchange=async()=>{const {error}=await sb.from('members').update({docs:cb.checked}).eq('email',m.email);toast(error?'Non salvato: '+error.message:(cb.checked?'Ora vede i documenti riservati':'Documenti riservati tolti'));if(!error)m.docs=cb.checked};
   dl.append(cb,document.createTextNode('🔒 Documenti'));
-  row.append(em,sel,dl,rm);box.append(row);
+  const iv=document.createElement('button');iv.type='button';iv.className='rm';iv.textContent='📨 Invita';iv.hidden=self;iv.onclick=()=>inviteMail(m.email,m.label);
+  row.append(em,sel,dl,iv,rm);box.append(row);
  }
 }
 $('#madd').onclick=async()=>{
  const email=$('#mnew').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){toast('Email non valida');return}
  const {error}=await sb.from('members').upsert({email,role:$('#mrole').value,label:$('#mlab').value.trim()||null});if(error){toast('Errore: '+error.message);return}
- $('#mnew').value='';$('#mlab').value='';toast('Aggiunto');loadMembers();
+ const lab=$('#mlab').value.trim();$('#mnew').value='';$('#mlab').value='';toast('Aggiunto');loadMembers();
+ const b=$('#minv');b.textContent='📨 Invia invito a '+(lab||email);b.hidden=false;b.onclick=()=>{inviteMail(email,lab);b.hidden=true;$('#mnote').value=''};
+ try{inviteMail(email,lab)}catch(e){}
 };
 function applyRole(){
  canEdit=myRole==='edit'||myRole==='admin';canPhoto=canEdit||myRole==='foto';isAdmin=myRole==='admin';
@@ -738,7 +747,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v12</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v13</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
