@@ -131,6 +131,13 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 #mlist{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:12px auto 0}
 #mlist button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3541;background:#221f27;color:#f1eef4}
 #mlist p{color:#a9a3b0;margin:0;flex-basis:100%}
+#mlist .vlist{flex-basis:100%;display:grid;border:1px solid #3a3541;border-radius:14px;overflow:hidden;background:#221f27}
+#mlist button.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;text-align:left;min-height:60px;padding:10px 16px;border:0;border-radius:0;border-bottom:1px solid #3a3541;background:transparent;color:#f1eef4;width:100%}
+#mlist button.vrow:last-child{border-bottom:0}
+#mlist button.vrow:active,#mlist button.vrow:hover{background:#2c2833}
+#mlist .vc{grid-column:1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#ff6b7f}
+#mlist .vn{grid-column:1;font-size:17px;font-weight:600;line-height:1.25}
+#mlist .va{grid-column:2;grid-row:1/3;font-size:28px;line-height:1;color:#a9a3b0}
 #mlist button.big{min-height:48px;padding:0 18px;font-size:16px;font-weight:600}#mlist button span{opacity:.6;margin-left:8px;font-weight:400;font-size:14px}
 @media(max-width:700px){#mlist{padding:0 2px}#mlist button.big{flex:1 1 40%}#mscope .back{min-width:48px;min-height:48px}}
 .blank{text-align:center;padding:60px 16px;color:var(--mute)}
@@ -544,7 +551,7 @@ async function drawMap(){
  if(lvl==='world'){const kc={};for(const v of venues){const k=contOf(m,v.country);if(k)kc[k]=(kc[k]||0)+1}
   chips=Object.entries(kc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button class="big" data-k="${esc(k)}">${esc(k)}<span>${n}</span></button>`).join('')}
 
- $('#mlist').innerHTML=selCountry?vs.map(v=>`<button data-v="${esc(v.id)}">${esc(v.name)} · ${esc(v.city)}</button>`).join(''):`<p>${lvl==='world'?'Tocca un continente sulla mappa o scegli qui sotto:':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
+ $('#mlist').innerHTML=selCountry?`<div class="vlist">${vs.map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:`<p>${lvl==='world'?'Tocca un continente sulla mappa o scegli qui sotto:':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
 }
 function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
 function setLevel(l){mapLevel=l;try{localStorage.setItem('venue-level',l)}catch(e){}}
@@ -726,7 +733,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v8</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v9</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
