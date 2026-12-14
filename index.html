@@ -70,6 +70,18 @@ main{padding:28px 0 64px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tag{font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal);font-weight:500}
 dl{margin:0;display:grid;gap:12px}
+.secs{display:grid;gap:10px}
+.sec{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.sec summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;min-height:44px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::after{content:'▾';margin-left:auto;color:var(--mute);transition:transform .15s}
+.sec:not([open]) summary::after{transform:rotate(-90deg)}
+.sec ul{margin:0;padding:0 14px 12px 32px;display:grid;gap:5px}
+.sec ul ul{padding:4px 0 0 18px;gap:3px;list-style:circle}
+.sec li{line-height:1.45}.sec li::marker{color:var(--red)}
+.sec a{color:var(--teal);overflow-wrap:anywhere}
+.sec.web{background:transparent;border-style:dashed}.sec.web summary{color:var(--mute);font-weight:600}
+.sec .wsub{padding:4px 14px 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--teal)}
 dt{font-weight:600;font-size:14px;color:var(--teal)}
 dd{margin:2px 0 0;white-space:pre-line}dd .sub{display:block;margin:10px 0 2px;color:var(--teal);font-size:13px;text-transform:uppercase;letter-spacing:.04em}dd .sub:first-child{margin-top:0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
@@ -229,7 +241,7 @@ textarea{min-height:84px;resize:vertical}
   </div>
   <label>Indirizzo<input name="address"></label>
   <label>Date / eventi (uno per riga)<textarea name="visits" placeholder="Mar 2019 · tour X"></textarea></label>
-  <label>Note tecniche<textarea name="notes" style="min-height:160px"></textarea></label>
+  <label>Note tecniche<span style="font-weight:400;color:var(--mute);font-size:13px">Una riga per informazione. Per creare una sezione scrivi una riga che inizia con ## (es. ## 🔦 Follow spot).</span><textarea name="notes" style="min-height:220px"></textarea></label>
   <label>Palco e tecnica<textarea name="tech"></textarea></label>
   <label>Carico / scarico e parcheggio<textarea name="load"></textarea></label>
   <label>Backstage e hospitality<textarea name="backstage"></textarea></label>
@@ -271,6 +283,26 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link0=x=>esc(x).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>48?u.slice(0,45)+'…':u}</a>`);
 const link=x=>link0(x).replace(/^## (.+)$\n?/gm,'<b class="sub">$1</b>');
+function listHtml(txt){
+ const out=[];let open=false;
+ for(const raw of String(txt||'').split('\n')){const l=raw.replace(/\s+$/,'');if(!l.trim())continue;
+  const sub=/^\s{2,}-\s*/.test(l)||/^\s+\S/.test(l)&&open;const t=l.replace(/^\s*-\s*/,'').trim();
+  if(sub&&out.length){const last=out[out.length-1];last.subs.push(t)}else out.push({t,subs:[]})}
+ return '<ul>'+out.map(i=>`<li>${link0(i.t)}${i.subs.length?'<ul>'+i.subs.map(x=>`<li>${link0(x)}</li>`).join('')+'</ul>':''}</li>`).join('')+'</ul>';
+}
+function sec(title,body,open,cls){return `<details class="sec${cls?' '+cls:''}"${open?' open':''}><summary>${esc(title)}</summary>${body}</details>`}
+function notesHtml(v){
+ let h='';const n=String(v.notes||'').trim();
+ if(n){const parts=n.split(/^## /m);if(parts[0].trim())h+=sec('📝 Note',listHtml(parts[0]),true);
+  for(const p of parts.slice(1)){const i=p.indexOf('\n');const t=(i<0?p:p.slice(0,i)).trim(),b=i<0?'':p.slice(i+1);if(b.trim())h+=sec(t,listHtml(b),true)}}
+ const F=[['tech','🎚️ Palco e tecnica'],['load','🚚 Carico / scarico'],['backstage','🍽️ Backstage e hospitality'],['contacts','📇 Contatti']];
+ let web='';
+ for(const [k,t] of F){const x=String(v[k]||'').trim();if(!x)continue;
+  if(/^🌐 Info online:/.test(x))web+=`<div class="wsub">${esc(t.replace(/^\S+\s/,''))}</div>`+listHtml(x.replace(/^🌐 Info online:\s*/,''));
+  else h+=sec(t,listHtml(x),true)}
+ if(web)h+=sec('🌐 Info trovate online',web,false,'web');
+ return h;
+}
 const SUPA_URL='https://fvsgzaeteltuouqdvyup.supabase.co',SUPA_KEY='sb_publishable_QgoqnYeCvY-mmYqLLlQOHQ_wPXaAuWC';
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 const SITE=location.origin+location.pathname;
@@ -324,7 +356,7 @@ function card(v){
  const gal=ph.length?`<div class="strip" data-id="${esc(v.id)}">${ph.map((p,i)=>`<figure><img src="${esc(src(p))}" alt="${esc(v.name)} foto ${i+1}" loading="lazy" data-v="${esc(v.id)}" data-i="${i}"></figure>`).join('')}</div>
   ${ph.length>1?`<button class="nav p" data-s="-1" aria-label="Foto precedente">‹</button><button class="nav n" data-s="1" aria-label="Foto successiva">›</button>`:''}<span class="count">${ph.length} foto</span>`
   :`<div class="empty">${v.sample?'Qui appariranno le tue foto':'Nessuna foto ancora'}</div>`;
- const secs=[['Note tecniche',v.notes],['Palco e tecnica',v.tech],['Carico / scarico',v.load],['Backstage e hospitality',v.backstage],['Contatti',v.contacts]].filter(s=>s[1]);
+ const secs=notesHtml(v);
  const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.name+' '+(v.city||''));
  return `<article class="venue" id="v-${esc(v.id)}">
   <div><div class="gal">${gal}</div>${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button data-t="${i}" data-id="${esc(v.id)}" aria-current="${i==0}" aria-label="Foto ${i+1}"><img src="${esc(tsrc(p))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}</div>
@@ -332,7 +364,7 @@ function card(v){
    <h2>${esc(v.name)}</h2>
    <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address?`<span>${esc(v.address)}</span>`:''}</div>
    ${(v.visits||[]).length?`<div class="tags">${v.visits.map(d=>`<span class="tag">${esc(d)}</span>`).join('')}</div>`:''}
-   <dl>${secs.length?secs.map(([t,x])=>`<div><dt>${t}</dt><dd>${link(x)}</dd></div>`).join(''):'<div><dd style="color:var(--mute)">Nessuna nota ancora.</dd></div>'}</dl>
+   <div class="secs">${secs||'<p class="dnone">Nessuna nota ancora.</p>'}</div>
    ${canDocs?docsBlock(v):''}
    <a class="maplink" href="${esc(gm)}" target="_blank" rel="noopener">Apri in Google Maps</a>
    ${(canEdit||canPhoto)?`<div class="acts">${canEdit?`<button class="btn small" data-edit="${esc(v.id)}">Modifica</button>`:''}${canPhoto?`<label class="btn small addph">+ Aggiungi foto<input type="file" accept="image/*" multiple hidden data-up="${esc(v.id)}"></label><label class="btn small addph cam">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up="${esc(v.id)}"></label>`:''}</div>`:''}
