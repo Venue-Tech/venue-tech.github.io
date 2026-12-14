@@ -92,6 +92,21 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @media(max-width:700px){#dlg,#shd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
  #dlg form,#shd form{padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
  #dlg .foot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin:0 -16px;padding-left:16px;padding-right:16px;border-top:1px solid var(--line)}}
+
+.docs{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:color-mix(in srgb,var(--red) 5%,transparent)}
+.docs .dh{font-weight:700;font-size:14px;color:var(--red)}
+.drow{display:flex;gap:6px;align-items:stretch}
+.dopen{flex:1;text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
+.dopen b{color:var(--red);margin-right:6px;font-size:13px;text-transform:uppercase}
+.ddel{width:44px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
+.dnone{color:var(--mute);font-size:14px}.dadd{display:flex;gap:8px;flex-wrap:wrap}.dadd .btn{color:var(--ink);display:inline-flex;align-items:center;cursor:pointer}
+#dv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#2a2730;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dv .dvh{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#131116;color:#f1eef4}
+#dv .dvh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dv .dvh button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px}
+#dvc{display:grid;gap:12px;padding:12px;justify-items:center}
+#dvc canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#dvc p{color:#f1eef4}
 @media(display-mode:standalone){body{overscroll-behavior-y:none}}
 .modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:10px}
 .modes .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
@@ -237,12 +252,14 @@ textarea{min-height:84px;resize:vertical}
  <h2 style="font-size:28px">Tecnici e permessi</h2>
  <p style="margin:0">Solo le email in questa lista possono entrare. Togli una persona e perde subito l'accesso.</p>
  <ul style="margin:0;padding-left:20px"><li><b>Solo visione</b>: vede venue, note e foto.</li><li><b>Solo foto</b>: può anche caricare e scattare foto.</li><li><b>Modifica</b>: può aggiungere e modificare venue ed eliminare foto.</li><li><b>Amministratore</b>: come Modifica, e gestisce questa lista.</li></ul>
+ <p style="margin:0">🔒 <b>Documenti riservati</b> (PDP e mappe load out): li vede solo chi ha la spunta.</p>
  <div class="madd"><input id="mnew" type="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><button type="button" class="btn" id="madd">Aggiungi</button></div>
  <p style="margin:0;color:var(--mute);font-size:14px">Poi mandagli il link del sito: entra con la sua email e il codice che riceve.</p>
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
 <dialog id="lb"><button class="x" id="lbx" aria-label="Chiudi">×</button><button class="nav p" id="lbp" aria-label="Foto precedente">‹</button><img id="lbi" alt=""><button class="nav n" id="lbn" aria-label="Foto successiva">›</button><button class="btn small" id="lbdel" hidden style="position:absolute;left:12px;bottom:12px">Elimina foto</button></dialog>
+<dialog id="dv"><div class="dvh"><b id="dvt"></b><button type="button" id="dvx" aria-label="Chiudi">×</button></div><div id="dvc"></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -256,7 +273,7 @@ const SUPA_URL='https://fvsgzaeteltuouqdvyup.supabase.co',SUPA_KEY='sb_publishab
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
 const SITE=location.origin+location.pathname;
 const URLS={};const src=p=>p&&URLS[p.path]||'';const tsrc=p=>p&&(URLS[p.thumb_path]||URLS[p.path])||'';
-let db=true,canEdit=false,canPhoto=false,isAdmin=false,me=null,myRole=null,members=[],photosAll=[],venues=[],cur=null,editing=null,photos=[],pend=[],lbList=[],lbI=0,lbV=null,signedAt=0;
+let db=true,canDocs=false,docsAll=[],canEdit=false,canPhoto=false,isAdmin=false,me=null,myRole=null,members=[],photosAll=[],venues=[],cur=null,editing=null,photos=[],pend=[],lbList=[],lbI=0,lbV=null,signedAt=0;
 const fromHash=decodeURIComponent((location.hash||'').slice(1));
 const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
@@ -314,6 +331,7 @@ function card(v){
    <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address?`<span>${esc(v.address)}</span>`:''}</div>
    ${(v.visits||[]).length?`<div class="tags">${v.visits.map(d=>`<span class="tag">${esc(d)}</span>`).join('')}</div>`:''}
    <dl>${secs.length?secs.map(([t,x])=>`<div><dt>${t}</dt><dd>${link(x)}</dd></div>`).join(''):'<div><dd style="color:var(--mute)">Nessuna nota ancora.</dd></div>'}</dl>
+   ${canDocs?docsBlock(v):''}
    <a class="maplink" href="${esc(gm)}" target="_blank" rel="noopener">Apri in Google Maps</a>
    ${(canEdit||canPhoto)?`<div class="acts">${canEdit?`<button class="btn small" data-edit="${esc(v.id)}">Modifica</button>`:''}${canPhoto?`<label class="btn small addph">+ Aggiungi foto<input type="file" accept="image/*" multiple hidden data-up="${esc(v.id)}"></label><label class="btn small addph cam">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up="${esc(v.id)}"></label>`:''}</div>`:''}
   </div></article>`;
@@ -428,6 +446,7 @@ $('#del').onclick=async()=>{
  const b=$('#del');
  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Conferma eliminazione';setTimeout(()=>{b.dataset.sure='';b.textContent='Elimina venue'},4000);return}
  try{const ps=allPh({id:editing});const {error}=await sb.from('venues').delete().eq('id',editing);if(error)throw error;
+  const dps=docsAll.filter(d=>d.venue_id===editing).map(d=>d.path);if(dps.length)await sb.storage.from('docs').remove(dps);docsAll=docsAll.filter(d=>d.venue_id!==editing);
   if(ps.length)await sb.storage.from('photos').remove(ps.flatMap(p=>[p.path,p.thumb_path]).filter(Boolean));
   photosAll=photosAll.filter(p=>p.venue_id!==editing);venues=venues.filter(v=>v.id!==editing);$('#dlg').close();toast('Venue eliminata');render()}
  catch(err){$('#fmsg').textContent='Errore: '+(err.message||err)}
@@ -522,7 +541,11 @@ function renderMembers(){
   const rm=document.createElement('button');rm.type='button';rm.className='rm';rm.textContent='Togli';rm.hidden=self;
   rm.onclick=async()=>{if(rm.dataset.s!=='1'){rm.dataset.s='1';rm.textContent='Conferma';setTimeout(()=>{rm.dataset.s='';rm.textContent='Togli'},4000);return}
    const {error}=await sb.from('members').delete().eq('email',m.email);if(error){toast('Errore: '+error.message);return}toast('Accesso tolto');loadMembers()};
-  row.append(em,sel,rm);box.append(row);
+  const dl=document.createElement('label');dl.style.cssText='display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;min-height:44px';
+  const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:22px;height:22px';cb.checked=m.role==='admin'||!!m.docs;cb.disabled=m.role==='admin';
+  cb.onchange=async()=>{const {error}=await sb.from('members').update({docs:cb.checked}).eq('email',m.email);toast(error?'Non salvato: '+error.message:(cb.checked?'Ora vede i documenti riservati':'Documenti riservati tolti'));if(!error)m.docs=cb.checked};
+  dl.append(cb,document.createTextNode('🔒 Documenti'));
+  row.append(em,sel,dl,rm);box.append(row);
  }
 }
 $('#madd').onclick=async()=>{
@@ -544,6 +567,58 @@ async function signAll(force){
 }
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>12*3600e3){await Promise.all([loadVenues(),loadPhotos()]).catch(()=>{});await signAll(true);render()}});
 
+const DK={pdp:'PDP',loadout:'Load out',altro:'Doc'};
+async function loadDocs(){if(!canDocs){docsAll=[];return}const {data,error}=await sb.from('docs').select('*');if(error)throw error;docsAll=data}
+function docsBlock(v){
+ const ds=docsAll.filter(d=>d.venue_id===v.id).sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name,'it'));
+ return `<div class="docs"><div class="dh">🔒 Documenti riservati</div>${ds.length?ds.map(d=>`<div class="drow"><button type="button" class="dopen" data-doc="${esc(d.id)}"><b>${DK[d.kind]||'Doc'}</b>${esc(d.name)}</button>${canEdit?`<button type="button" class="ddel" data-ddel="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}">×</button>`:''}</div>`).join(''):'<div class="dnone">Nessun documento ancora.</div>'}
+ ${canEdit?`<div class="dadd"><label class="btn small ghost">+ PDP<input type="file" hidden accept="application/pdf,image/*" multiple data-dup="${esc(v.id)}" data-kind="pdp"></label><label class="btn small ghost">+ Mappa load out<input type="file" hidden accept="application/pdf,image/*" multiple data-dup="${esc(v.id)}" data-kind="loadout"></label></div>`:''}</div>`;
+}
+$('#list').addEventListener('change',async e=>{
+ const inp=e.target.closest('input[data-dup]');if(!inp||!canDocs||!canEdit)return;
+ const files=[...inp.files];inp.value='';
+ for(const f of files){
+  try{toast('Carico '+f.name+'…');const ext=((f.name.match(/\.[a-z0-9]+$/i)||[''])[0]).toLowerCase();const path=`${inp.dataset.dup}/${crypto.randomUUID()}${ext}`;
+   const up=await sb.storage.from('docs').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;
+   const ins=await sb.from('docs').insert({venue_id:inp.dataset.dup,kind:inp.dataset.kind,name:f.name.replace(/\.[^.]+$/,''),path,mime:f.type||null,added_by:me.email}).select().single();if(ins.error)throw ins.error;
+   docsAll.push(ins.data);toast('Documento aggiunto')}catch(err){toast('Errore: '+(err.message||err))}
+ }
+ render();
+});
+$('#list').addEventListener('click',async e=>{
+ const o=e.target.closest('[data-doc]');if(o){openDoc(docsAll.find(d=>d.id===o.dataset.doc));return}
+ const x=e.target.closest('[data-ddel]');if(!x)return;
+ if(x.dataset.s!=='1'){x.dataset.s='1';x.textContent='OK?';setTimeout(()=>{x.dataset.s='';x.textContent='×'},4000);return}
+ const d=docsAll.find(z=>z.id===x.dataset.ddel);if(!d)return;
+ const {error}=await sb.from('docs').delete().eq('id',d.id);if(error){toast('Errore: '+error.message);return}
+ await sb.storage.from('docs').remove([d.path]);docsAll=docsAll.filter(z=>z.id!==d.id);toast('Documento eliminato');render();
+});
+let pdfjs=null,dvGen=0;
+function mark(c){const g=c.getContext('2d'),w=c.width,h=c.height,t=`${me.email} · ${new Date().toLocaleDateString('it-IT')} · RISERVATO`;
+ const fs=Math.max(14,Math.round(w/34));g.save();g.font=`600 ${fs}px Inter,system-ui,sans-serif`;g.fillStyle='rgba(217,33,59,.16)';g.translate(w/2,h/2);g.rotate(-Math.PI/6);
+ const tw=g.measureText(t).width+fs*3,R=Math.hypot(w,h);for(let y=-R;y<R;y+=fs*5)for(let x=-R+((y/(fs*5))%2?tw/2:0);x<R;x+=tw)g.fillText(t,x,y);g.restore()}
+async function openDoc(d){
+ if(!d)return;const gen=++dvGen;const box=$('#dvc');box.innerHTML='<p>Apro il documento…</p>';$('#dvt').textContent=(DK[d.kind]||'')+' · '+d.name;$('#dv').showModal();
+ try{
+  const {data,error}=await sb.storage.from('docs').createSignedUrl(d.path,60);if(error)throw error;
+  const buf=await (await fetch(data.signedUrl)).arrayBuffer();if(gen!==dvGen)return;
+  const W=Math.min(box.clientWidth-24,1400),dpr=Math.min(2,devicePixelRatio||1);box.innerHTML='';
+  const isPdf=(d.mime||'').includes('pdf')||/\.pdf$/i.test(d.path);
+  if(isPdf){
+   if(!pdfjs){pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'}
+   const pdf=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;
+   for(let i=1;i<=pdf.numPages;i++){if(gen!==dvGen)return;const pg=await pdf.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:W*dpr/v0.width});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.width=W+'px';box.append(c);
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;mark(c)}
+  }else{
+   const bmp=await createImageBitmap(new Blob([buf]));const k=Math.min(1,2400/Math.max(bmp.width,bmp.height));
+   const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.style.width=W+'px';c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);mark(c);box.append(c);
+  }
+ }catch(err){box.innerHTML='<p>Non riesco ad aprire il documento: '+esc(err.message||err)+'</p>'}
+}
+$('#dvx').onclick=()=>$('#dv').close();
+$('#dv').addEventListener('close',()=>{dvGen++;$('#dvc').innerHTML=''});
+$('#dv').addEventListener('contextmenu',e=>e.preventDefault());
 let gEmail='',started=false;
 function gate(on){$('#gate').hidden=!on;$('#app').hidden=on}
 $('#gsend').onclick=async()=>{
@@ -570,7 +645,8 @@ async function start(session){
  $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
- try{await Promise.all([loadVenues(),loadPhotos()]);await signAll()}catch(e){$('#city').textContent='Errore di caricamento';return}
+ {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
+ try{await Promise.all([loadVenues(),loadPhotos(),loadDocs()]);await signAll()}catch(e){$('#city').textContent='Errore di caricamento';return}
  render();
 }
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){started=false;gate(true);return}if(s)setTimeout(()=>start(s),0)});
