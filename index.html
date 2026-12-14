@@ -650,7 +650,9 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
 }
 $('#map').addEventListener('click',e=>{
  if(Date.now()-(window._mapDragAt||0)<500)return;
- const g=e.target.closest('g.city');if(g){setFull(false);pick(g.dataset.city);return}
+ const openCity=c=>{setFull(false);pick(c);setTimeout(()=>{const l=$('#list');if(l)window.scrollTo({top:l.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},250)};
+ const g=e.target.closest('g.city');if(g){openCity(g.dataset.city);return}
+ {const svg=$('#map');let best=null,bd=26;svg.querySelectorAll('g.city').forEach(x=>{if(x.classList.contains('w')&&!svg.classList.contains('zc'))return;const r=x.querySelector('circle').getBoundingClientRect();const d=Math.hypot(r.x+r.width/2-e.clientX,r.y+r.height/2-e.clientY);if(d<bd){bd=d;best=x}});if(best){openCity(best.dataset.city);return}}
  const c=e.target.closest('circle[data-v]');if(c&&mapLevel!=='world'&&!selCountry){goVenue(c.dataset.v);return}
  if(!isFull())setFull(true);
  const p=e.target.closest('path');if(!p)return;const n=p.dataset.c,k=p.dataset.k,has=p.classList.contains('has');
@@ -812,7 +814,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><span style="opacity:.5">v19</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><span style="opacity:.5">v20</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
