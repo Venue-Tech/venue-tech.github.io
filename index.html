@@ -188,7 +188,8 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .mrow .em small{color:var(--mute)}
 .mrow select,.madd input,.madd select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .mrow .rm{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}
-.madd{display:flex;gap:8px;flex-wrap:wrap}.madd .mexp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;font-size:15px}.madd .mexp small{color:var(--mute)}.mrow input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.mrow .exp{font-size:13px;font-weight:700;color:var(--mute)}.mrow .exp.old{color:#d9213b}
+.madd{display:flex;gap:8px;flex-wrap:wrap}.madd .mexp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;font-size:15px}.madd .mexp small{color:var(--mute)}.mrow input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#d9213b;color:#fff;font-size:12px;font-weight:800}.mrow .seen{flex:1 1 100%;font-size:13px;color:var(--mute)}.mrow .seen.new{color:#1f9d55;font-weight:700}
+.mrow .exp{font-size:13px;font-weight:700;color:var(--mute)}.mrow .exp.old{color:#d9213b}
 .madd textarea{flex:1 1 100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}.madd input{flex:1 1 200px}
 </style>
 </head>
@@ -215,7 +216,7 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
  <div class="wrap">
   <div class="top">
    <div class="brand">LE MIE <b>VENUE</b></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" id="shr" hidden>Tecnici e permessi</button><button class="btn small ghost" id="imp" hidden>Importa foto abbinate</button><button class="btn small" id="add" hidden>+ Aggiungi venue</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" id="shr" hidden>Tecnici e permessi<span id="shrb" class="nb" hidden></span></button><button class="btn small ghost" id="imp" hidden>Importa foto abbinate</button><button class="btn small" id="add" hidden>+ Aggiungi venue</button></div>
    <div class="who" id="who"></div>
    <button class="fab" id="fab" hidden aria-label="Aggiungi venue">+</button>
    <input type="file" id="impf" accept="image/*" multiple hidden>
@@ -631,7 +632,7 @@ $('#impf').onchange=async e=>{
  toast(`Fatto: ${n} foto caricate`+(skip?`, ${skip} già presenti`:'')+(bad?`, ${bad} non riconosciute`:''));
 };
 const RL={vista:'Solo visione',foto:'Solo foto',edit:'Modifica',admin:'Amministratore'};
-$('#shr').onclick=()=>{loadMembers();$('#shd').showModal()};
+$('#shr').onclick=async()=>{await loadMembers();$('#shd').showModal();localStorage.setItem('venueSeenMark',seenMark=Date.now());$('#shrb').hidden=true};
 if('contacts' in navigator&&'ContactsManager' in window){$('#mpick').hidden=false;$('#mpick').onclick=async()=>{try{const [c]=await navigator.contacts.select(['name','email'],{multiple:false});if(!c)return;const em=(c.email||[])[0];if(!em){toast('Questo contatto non ha email');return}$('#mnew').value=em;if(!$('#mlab').value&&c.name&&c.name[0])$('#mlab').value=c.name[0]}catch(e){toast('Contatti non disponibili')}}}
 $('#shcopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiato')}catch(e){toast(SITE)}};
 async function loadMembers(){const {data,error}=await sb.from('members').select('*').order('added_at');if(error){toast('Errore: '+error.message);return}members=data;renderMembers()}
@@ -642,6 +643,13 @@ function inviteMail(email,label,exp){
  const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(exp?`\nIl tuo accesso è valido fino al ${itDate(exp)} compreso.\n`:'')+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Accesso archivio venue')+'&body='+encodeURIComponent(body);
 }
+const fmtT=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let seenMark=+localStorage.getItem('venueSeenMark')||0;
+async function checkNew(){const {data}=await sb.from('members').select('email,label,first_seen').not('first_seen','is',null);
+ const nw=(data||[]).filter(m=>m.email!==me.email&&Date.parse(m.first_seen)>seenMark);
+ if(!seenMark){localStorage.setItem('venueSeenMark',seenMark=Date.now());return}
+ $('#shrb').textContent=nw.length;$('#shrb').hidden=!nw.length;
+ if(nw.length)toast('🟢 '+(nw.length===1?(nw[0].label||nw[0].email)+' ha iniziato a usare l\'app':nw.length+' tecnici hanno iniziato a usare l\'app'))}
 function renderMembers(){
  const box=$('#memlist');box.innerHTML='';
  for(const m of members){
@@ -663,7 +671,10 @@ function renderMembers(){
   const exTxt=()=>{exl.textContent=!m.expires_at?'⏳ Senza scadenza':(m.expires_at<today()?'⛔ Scaduto il':'⏳ Fino al')};exTxt();
   exi.onchange=async()=>{const v=exi.value||null;const {error}=await sb.from('members').update({expires_at:v}).eq('email',m.email);toast(error?'Non salvato: '+error.message:(v?'Accesso fino al '+itDate(v):'Senza scadenza'));if(!error){m.expires_at=v;exTxt();ex.classList.toggle('old',!!v&&v<today())}};
   ex.append(exl,exi);
-  row.append(em,sel,dl,ex,iv,rm);box.append(row);
+  const sn=document.createElement('div');const isNew=m.first_seen&&Date.parse(m.first_seen)>seenMark&&!self;sn.className='seen'+(isNew?' new':'');
+  sn.textContent=m.first_seen?(isNew?'🟢 NUOVO · ':'')+'Primo accesso '+fmtT(m.first_seen)+' · ultimo '+fmtT(m.last_seen||m.first_seen):'⚪ Non è ancora entrato';
+  if(self)sn.style.display='none';
+  row.append(em,sel,dl,ex,iv,rm,sn);box.append(row);
  }
 }
 $('#madd').onclick=async()=>{
@@ -763,9 +774,9 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v15</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v16</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
- applyRole();
+ applyRole();sb.rpc('touch_me').then(()=>{},()=>{});if(isAdmin)checkNew();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
  try{await Promise.all([loadVenues(),loadPhotos(),loadDocs()]);await signAll()}catch(e){$('#city').textContent='Errore di caricamento';return}
  render();
