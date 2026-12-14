@@ -818,7 +818,7 @@ async function bioOn(){try{const c=await navigator.credentials.create({publicKey
   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
   localStorage.setItem('venue-bio',JSON.stringify({id:b64u.enc(c.rawId),email:me.email}));bioBtn();toast('Face ID attivo')}catch(e){toast('Face ID non attivato')}}
 async function unlock(auto){const b=bioGet();if(!b){document.documentElement.classList.remove('locked');return}$('#lkmsg').textContent='';
- try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(b.id)}],userVerification:'required',timeout:60000}});
+ try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(b.id),transports:['internal']}],userVerification:'required',timeout:60000}});
   document.documentElement.classList.remove('locked');bioHidden=0}catch(e){if(auto!==true)$('#lkmsg').textContent='Non sbloccata. Riprova.'}}
 let bioHidden=0;
 document.addEventListener('visibilitychange',()=>{if(!bioGet()||!me)return;if(document.visibilityState==='hidden')bioHidden=Date.now();else if(bioHidden&&Date.now()-bioHidden>60e3){document.documentElement.classList.add('locked');unlock(true)}});
@@ -836,7 +836,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v29</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v30</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
