@@ -142,6 +142,7 @@ html.lt #mfs{background:rgba(255,255,255,.9);color:#17151b;border-color:#d9d4de}
 #mapbox.full #mlist{flex:none;max-height:38vh;overflow:auto}#mapbox.full #mlist p{margin:8px 4px 0;font-size:14px}
 #map{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(300px,62vw,480px);background:#1d2a33;border-radius:14px;overflow:hidden;z-index:0}
 html.lt #map{background:#aad3df}
+html:not(.lt) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}html:not(.lt) #map{background:#2b2f36}
 .vpin{background:none;border:0}.vpin i{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:50%;background:#d9213b;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .vpin b{position:absolute;left:24px;top:2px;white-space:nowrap;font:700 13px/18px Inter,system-ui,sans-serif;color:#17151b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.vpin small{font-size:11px;color:#d9213b}
 html:not(.lt) .vpin b{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
@@ -570,7 +571,7 @@ function setFull(on,noHist){if(isFull()===on)return;$('#mapbox').classList.toggl
 function closeFull(){if(history.state&&history.state.mf)history.back();else setFull(false)}
 window.addEventListener('popstate',()=>{if(isFull())setFull(false,true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isFull()&&!document.querySelector('dialog[open]'))closeFull()});
-const tileUrl=()=>document.documentElement.classList.contains('lt')?'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const tileUrl=()=>'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const num=x=>{const n=typeof x==='number'?x:parseFloat(x);return isFinite(n)?n:null};
 function vLL(v){const a=num(v.lat),o=num(v.lon);return a===null||o===null?null:[a,o]}
 function ensureMap(){
@@ -579,7 +580,7 @@ function ensureMap(){
  LM=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:2,maxZoom:18,zoomSnap:0.5,attributionControl:true});
  LM.attributionControl.setPrefix(false);
  L.control.zoom({position:'topright',zoomInTitle:'Ingrandisci',zoomOutTitle:'Rimpicciolisci'}).addTo(LM);
- LTiles=L.tileLayer(tileUrl(),{subdomains:'abcd',maxZoom:19,detectRetina:true,attribution:'© OpenStreetMap © CARTO'}).addTo(LM);
+ LTiles=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LM);
  new MutationObserver(()=>{const u=tileUrl();if(LTiles._url!==u)LTiles.setUrl(u)}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  if(view&&view.c)LM.setView(view.c,view.z);else LM.setView([46,12],4);
  LM.on('zoomend moveend',()=>{try{const c=LM.getCenter();localStorage.setItem('venue-view',JSON.stringify({c:[c.lat,c.lng],z:LM.getZoom()}))}catch(e){}
@@ -816,7 +817,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v25</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v26</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
