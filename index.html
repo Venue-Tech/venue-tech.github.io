@@ -123,6 +123,12 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:10px}
 .modes .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 #mapbox{background:var(--band);padding:0 0 20px}
+html.mapfull,html.mapfull body{overflow:hidden}
+#mapbox.full{position:fixed;inset:0;z-index:80;padding:0;background:#131116}
+#mapbox.full .wrap{height:100%;max-width:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
+#mapbox.full #mscope{flex:none;padding:8px 4px!important}
+#mapbox.full #map{flex:1 1 0;min-height:0;height:auto;max-width:none;border-radius:10px}
+#mapbox.full #mlist{flex:none;max-height:38vh;overflow:auto}#mapbox.full #mlist p{margin:8px 4px 0;font-size:14px}
 #map{touch-action:none;-webkit-user-select:none;user-select:none;display:block;width:100%;max-width:900px;margin:0 auto;height:auto;background:#1d2a33;border-radius:14px}
 #map path{fill:#3a3541;stroke:#1d2a33;stroke-width:.8}
 #map path.has{fill:#7c2532;cursor:pointer}#map path.has:hover{fill:#a82a3e}#map path.sel{fill:var(--red)}
@@ -188,7 +194,7 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .mrow .em small{color:var(--mute)}
 .mrow select,.madd input,.madd select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .mrow .rm{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}
-.madd{display:flex;gap:8px;flex-wrap:wrap}.madd .mexp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;font-size:15px}.madd .mexp small{color:var(--mute)}.mrow input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#d9213b;color:#fff;font-size:12px;font-weight:800}.mrow .seen{flex:1 1 100%;font-size:13px;color:var(--mute)}.mrow .seen.new{color:#1f9d55;font-weight:700}
+.madd{display:flex;gap:8px;flex-wrap:wrap}.madd .mexp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;font-size:15px}.madd .mexp small{color:var(--mute)}.mrow input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.nb[hidden]{display:none}.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#d9213b;color:#fff;font-size:12px;font-weight:800}.mrow .seen{flex:1 1 100%;font-size:13px;color:var(--mute)}.mrow .seen.new{color:#1f9d55;font-weight:700}
 .mrow .exp{font-size:13px;font-weight:700;color:var(--mute)}.mrow .exp.old{color:#d9213b}
 .madd textarea{flex:1 1 100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}.madd input{flex:1 1 200px}
 </style>
@@ -514,6 +520,15 @@ try{mapOn=localStorage.getItem('venue-map')==='1';mapLevel=localStorage.getItem(
 async function loadMap(){if(WM)return WM;try{WM=await fetch('world.json').then(r=>r.json())}catch(e){return {c:[],p:{},K:{},W:1000,H:520}}return WM}
 function vpt(m,v){if(m.p[v.id])return m.p[v.id];if(!m.k||typeof v.lat!=='number'||typeof v.lon!=='number')return null;const l=v.lon*Math.PI/180,p=v.lat*Math.PI/180,p2=p*p,p4=p2*p2;const x=l*(0.8707-0.131979*p2+p4*(-0.013791+p4*(0.003971*p2-0.001529*p4)));const y=p*(1.007226+p2*(0.015085+p4*(-0.044475+0.028874*p2-0.005916*p4)));return [+(x*m.k+m.t[0]).toFixed(1),+(-y*m.k+m.t[1]).toFixed(1)]}
 function contOf(m,n){const c=m.c.find(x=>x[0]===n);return c?c[3]:null}
+function isFull(){return $('#mapbox').classList.contains('full')}
+function mapAR(m){const s=$('#map');if(isFull()&&s.clientHeight)return s.clientWidth/s.clientHeight;return m.W/m.H}
+function fitVB(m,[x,y,w,h]){const ar=mapAR(m),cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;return [cx-w/2,cy-h/2,w,h]}
+function setFull(on,noHist){if(isFull()===on)return;$('#mapbox').classList.toggle('full',on);document.documentElement.classList.toggle('mapfull',on);
+ if(on&&!noHist)try{history.pushState({mf:1},'')}catch(e){}
+ curVB=null;drawMap.last=null;drawMap()}
+function closeFull(){if(history.state&&history.state.mf)history.back();else setFull(false)}
+window.addEventListener('popstate',()=>{if(isFull())setFull(false,true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isFull()&&!document.querySelector('dialog[open]'))closeFull()});
 function targetVB(m){
  let b;
  if(selCountry){const c=m.c.find(x=>x[0]===selCountry);b=c?c[2].slice():[0,0,m.W,m.H];
@@ -522,9 +537,9 @@ function targetVB(m){
   if(pts.length&&(b[2]-b[0]>m.W*0.25)){b=[1e9,1e9,-1e9,-1e9];}
   pts.forEach(q=>{b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]});
   if(b[0]>b[2])b=c?c[2].slice():[0,0,m.W,m.H];
- }else if(m.K&&m.K[mapLevel])b=m.K[mapLevel].slice();else return [0,0,m.W,m.H];
+ }else if(m.K&&m.K[mapLevel])b=m.K[mapLevel].slice();else return fitVB(m,[0,0,m.W,m.H]);
  let w=Math.max(b[2]-b[0],m.W*0.025),h=Math.max(b[3]-b[1],m.H*0.025);const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
- const pad=selCountry?1.25:1.08;w*=pad;h*=pad;const ar=m.W/m.H;if(w/h>ar)h=w/ar;else w=h*ar;
+ const pad=selCountry?1.25:1.08;w*=pad;h*=pad;const ar=mapAR(m);if(w/h>ar)h=w/ar;else w=h*ar;
  return [cx-w/2,cy-h/2,w,h];
 }
 function setVB(m,to){
@@ -547,7 +562,7 @@ async function drawMap(){
  if(mapLevel!=='world'&&!(m.K&&m.K[mapLevel]))mapLevel='world';
  const lvl=selCountry?'c':(mapLevel==='world'?'world':'k');
  const label=selCountry?((contOf(m,selCountry)||'')+' › '+selCountry):(lvl==='k'?mapLevel:'Mondo');
- $('#mscope').innerHTML=`<span class="mt">${esc(label)}</span>${lvl!=='world'?'<button class="back" data-back="1" aria-label="Indietro">←</button>':''}`;
+ $('#mscope').innerHTML=`<span class="mt">${esc(label)}</span><span style="display:flex;gap:8px">${lvl!=='world'?'<button class="back" data-back="1" aria-label="Indietro">←</button>':''}${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}</span>`;
  const cnt={};for(const v of venues)if(v.country)cnt[v.country]=(cnt[v.country]||0)+1;
  let marks='';
  if(selCountry){
@@ -567,9 +582,9 @@ async function drawMap(){
 
  $('#mlist').innerHTML=selCountry?`<div class="vlist">${vs.map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:`<p>${lvl==='world'?'Tocca un continente per ingrandire.':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
 }
-function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
+function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;setFull(false);cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
 function setLevel(l){mapLevel=l;try{localStorage.setItem('venue-level',l)}catch(e){}}
-$('#mscope').addEventListener('click',e=>{if(!e.target.closest('[data-back]'))return;if(selCountry){selCountry=null;if(cur)cur=null}else setLevel('world');render()});
+$('#mscope').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeFull();return}if(!e.target.closest('[data-back]'))return;if(selCountry){selCountry=null;if(cur)cur=null}else setLevel('world');render()});
 $('#map').addEventListener('mouseover',e=>{if($('#map').dataset.lvl!=='world')return;const p=e.target.closest('path');const k=p?p.dataset.k:null;if(k===$('#map')._hk)return;$('#map')._hk=k;document.querySelectorAll('#map path').forEach(x=>x.classList.toggle('hl',!!k&&x.dataset.k===k))});
 $('#map').addEventListener('mouseleave',()=>{$('#map')._hk=null;document.querySelectorAll('#map path.hl').forEach(x=>x.classList.remove('hl'))});
 $('#mMap').onclick=()=>{mapOn=!mapOn;try{localStorage.setItem('venue-map',mapOn?'1':'0')}catch(e){}drawMap()};
@@ -578,7 +593,7 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
 {const svg=$('#map'),pts=new Map();let g0=null,moved=false;
  const pt=(x,y)=>{const r=svg.getBoundingClientRect();return [curVB[0]+(x-r.left)/r.width*curVB[2],curVB[1]+(y-r.top)/r.height*curVB[3]]};
  const clampVB=(v)=>{const m=WM;if(!m)return v;let [x,y,w,h]=v;const k=Math.min(1,Math.max(m.W*0.008/w,1));w*=k;h*=k;if(w>m.W){h*=m.W/w;w=m.W}
-  if(w>=m.W*0.999)return [0,0,m.W,m.H];x=Math.min(Math.max(x,-w*0.25),m.W-w*0.75);y=Math.min(Math.max(y,-h*0.25),m.H-h*0.75);return [x,y,w,h]};
+  if(w>=m.W*0.999)return fitVB(m,[0,0,m.W,m.H]);x=Math.min(Math.max(x,-w*0.25),m.W-w*0.75);y=Math.min(Math.max(y,-h*0.25),m.H-h*0.75);return [x,y,w,h]};
  const apply=v=>{cancelAnimationFrame(vbAnim);curVB=clampVB(v);svg.setAttribute('viewBox',curVB.join(' '));scaleMarks(WM)};
  const snap=()=>{const a=[...pts.values()];const c=a.length>1?[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2]:[a[0].x,a[0].y];
   g0={vb:curVB.slice(),c,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,p:pt(c[0],c[1]),n:a.length}};
@@ -613,8 +628,9 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
 }
 $('#map').addEventListener('click',e=>{
  if(Date.now()-(window._mapDragAt||0)<500)return;
- const g=e.target.closest('g.city');if(g){pick(g.dataset.city);return}
+ const g=e.target.closest('g.city');if(g){setFull(false);pick(g.dataset.city);return}
  const c=e.target.closest('circle[data-v]');if(c&&mapLevel!=='world'&&!selCountry){goVenue(c.dataset.v);return}
+ if(!isFull())setFull(true);
  const p=e.target.closest('path');if(!p)return;const n=p.dataset.c,k=p.dataset.k,has=p.classList.contains('has');
  if(!selCountry&&mapLevel==='world'){setLevel(k);render();return}
  if(!has)return;
@@ -774,7 +790,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v16</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v17</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();sb.rpc('touch_me').then(()=>{},()=>{});if(isAdmin)checkNew();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
