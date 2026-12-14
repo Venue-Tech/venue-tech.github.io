@@ -139,7 +139,7 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #mfs{position:absolute;right:10px;bottom:22px;z-index:500;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(19,17,22,.75);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #mfs .i2,#mapbox.full #mfs .i1{display:none}#mapbox.full #mfs .i2{display:block}#mfs span{display:block;line-height:0}
 html.lt #mfs{background:rgba(255,255,255,.9);color:#17151b;border-color:#d9d4de}
-#mapbox.full #mlist{flex:none;max-height:38vh;overflow:auto}#mapbox.full #mlist p{margin:8px 4px 0;font-size:14px}
+#mapbox.full #mlist{display:none!important}#mapbox.full #mlist p{margin:8px 4px 0;font-size:14px}
 #map{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(300px,62vw,480px);background:#1d2a33;border-radius:14px;overflow:hidden;z-index:0}
 html.lt #map{background:#aad3df}
 html:not(.lt) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}html:not(.lt) #map{background:#2b2f36}
@@ -817,7 +817,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v26</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v27</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
