@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#131116">
 <script>(function(){var t='auto';try{t=localStorage.getItem('venue-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: light)');
 function ap(){var lt=t==='light'||(t==='auto'&&mq.matches);r.classList.toggle('lt',lt);if(t==='auto')r.removeAttribute('data-theme');else r.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=lt?'#f3f1f5':'#131116'}
+try{if(localStorage.getItem('venue-bio'))r.classList.add('locked')}catch(e){}
 window.setTheme=function(x){t=x;try{localStorage.setItem('venue-theme',x)}catch(e){}ap()};window.getTheme=function(){return t};
 mq.addEventListener&&mq.addEventListener('change',ap);ap();document.addEventListener('DOMContentLoaded',ap)})()</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -135,11 +136,17 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #mapbox.full #mscope{flex:none;padding:8px 4px!important}
 #mapbox.full #map{flex:1 1 0;min-height:0;height:auto;max-width:none;border-radius:10px}
 #mapw{position:relative;max-width:900px;margin:0 auto}#mapbox.full #mapw{flex:1 1 0;min-height:0;max-width:none;width:100%;display:flex;flex-direction:column}
-#mfs{position:absolute;right:10px;bottom:10px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(19,17,22,.75);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#mfs{position:absolute;right:10px;bottom:22px;z-index:500;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(19,17,22,.75);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #mfs .i2,#mapbox.full #mfs .i1{display:none}#mapbox.full #mfs .i2{display:block}#mfs span{display:block;line-height:0}
 html.lt #mfs{background:rgba(255,255,255,.9);color:#17151b;border-color:#d9d4de}
 #mapbox.full #mlist{flex:none;max-height:38vh;overflow:auto}#mapbox.full #mlist p{margin:8px 4px 0;font-size:14px}
-#map{touch-action:none;-webkit-user-select:none;user-select:none;display:block;width:100%;max-width:900px;margin:0 auto;height:auto;background:#1d2a33;border-radius:14px}
+#map{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(300px,62vw,480px);background:#1d2a33;border-radius:14px;overflow:hidden;z-index:0}
+html.lt #map{background:#aad3df}
+.vpin{background:none;border:0}.vpin i{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:50%;background:#d9213b;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.vpin b{position:absolute;left:24px;top:2px;white-space:nowrap;font:700 13px/18px Inter,system-ui,sans-serif;color:#17151b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.vpin small{font-size:11px;color:#d9213b}
+html:not(.lt) .vpin b{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+.vclu{background:none;border:0}.vclu span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#d9213b;color:#fff;font:800 14px Inter,system-ui,sans-serif;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.leaflet-control-attribution{font-size:9px!important}.leaflet-touch .leaflet-bar a{width:40px;height:40px;line-height:40px}
 #map path{fill:#3a3541;stroke:#1d2a33;stroke-width:.8}
 #map path.has{fill:#7c2532;cursor:pointer}#map path.has:hover{fill:#a82a3e}#map path.sel{fill:var(--red)}
 #map path{vector-effect:non-scaling-stroke}#map[data-lvl=world] path{cursor:pointer}#map[data-lvl=world] path.hl{fill:#5a5363}#map[data-lvl=world] path.hl.has{fill:#a82a3e}#mscope{justify-content:space-between!important;align-items:center}#mscope .mt{color:#f1eef4;font-weight:700;font-size:18px}#mscope .back{min-width:48px;min-height:44px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:22px;cursor:pointer}#mscope .back:hover{background:#2e2a35}#map circle{fill:#fff;stroke:#17151b;stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer}#map circle:hover{fill:#ffd166}#map g.city{cursor:pointer}#map text{fill:#fff;stroke:#1d2a33;paint-order:stroke;font-weight:700;pointer-events:all}
@@ -218,6 +225,8 @@ html.lt #mlist p{color:#5f5a66}html.lt #mlist button{border-color:#d9d4de;backgr
 html.lt #mlist .vlist{border-color:#d9d4de;background:#fff}html.lt #mlist button.vrow{border-bottom-color:#e6e2ea;background:transparent;color:#17151b}
 html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f3f1f5}html.lt #mlist .vc{color:#c41d35}html.lt #mlist .vn{color:#17151b}html.lt #mlist .va{color:#5f5a66}
 .who .th{text-decoration:none!important;font-size:15px}
+#lock{display:none;position:fixed;inset:0;z-index:99999;background:#131116;color:#f1eef4;place-items:center;padding:24px;text-align:center}html.locked #lock{display:grid}html.locked body{overflow:hidden}
+#lock .lk{display:grid;gap:16px;max-width:340px}#lock .brand{font-size:28px}#lock .btn{min-height:54px;font-size:17px}#lkmsg{color:#ff8a99;min-height:1.2em;margin:0}#lock .lkout{background:none;border:0;color:#a9a3b0;text-decoration:underline;font-size:14px}
 
 .mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .mrow .em{flex:1 1 200px;display:grid;gap:2px;overflow-wrap:anywhere}
@@ -230,6 +239,8 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 </style>
 </head>
 <body>
+<div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID</button><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
+<dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app, o ci torni dopo un minuto, ti chiede Face ID (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
 <section id="gate">
  <div class="box">
   <div class="brand">LE MIE <b>VENUE</b></div>
@@ -265,7 +276,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
   <div class="cities" id="cities" role="toolbar" aria-label="Città"></div>
  </div>
 </header>
-<section id="mapbox" hidden><div class="wrap"><div id="mscope" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0"></div><div id="mapw"><svg id="map" role="img" aria-label="Mappa delle venue"></svg><button type="button" id="mfs" aria-label="Mappa a tutto schermo"><span class="i1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="i2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button></div><div id="mlist"></div></div></section>
+<section id="mapbox" hidden><div class="wrap"><div id="mscope" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0"></div><div id="mapw"><div id="map" role="region" aria-label="Mappa delle venue"></div><button type="button" id="mfs" aria-label="Mappa a tutto schermo"><span class="i1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="i2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button></div><div id="mlist"></div></div></section>
 <section class="hero" id="hero">
  <div class="wrap">
   <div><h1 id="city">Caricamento…</h1><div class="country" id="country"></div></div>
@@ -327,6 +338,8 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 <dialog id="dv"><div class="dvh"><b id="dvt"></b><button type="button" id="dvx" aria-label="Chiudi">×</button></div><div id="dvc"></div></dialog>
 <div class="toast" id="toast"></div>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -372,7 +385,7 @@ function cities(){
 
 function render(){
  const cs=cities(),q=$('#q').value.trim().toLowerCase();
- $('#hero').hidden=!cur&&(!!selCountry||mapLevel!=='world');
+ $('#hero').hidden=!cur&&mapZoomed;
  if(cur&&!cs.find(c=>c.city===cur))cur=null;
  if(!cur&&fromHash&&!render.done){const h=cs.find(c=>slug(c.city)===fromHash);if(h)cur=h.city}if(cs.length)render.done=1;
  const base=selCountry?cs.filter(c=>c.country===selCountry):cs;
@@ -386,7 +399,7 @@ function render(){
  $('#sample').hidden=!venues.some(v=>v.sample);
  if(!c&&venues.length){
   const np=venues.reduce((s,v)=>s+allPh(v).length,0),nc=new Set(venues.map(v=>v.country).filter(Boolean)).size;
-  $('#city').textContent='Le mie venue';$('#country').textContent='Scegli un paese sulla mappa o cerca una città';
+  $('#city').textContent='Le mie venue';$('#country').textContent='Tocca una città sulla mappa o cercala qui sopra';
   $('#stats').innerHTML=[[venues.length,'venue'],[cs.length,'città'],[nc,'paesi'],[np,'foto']].map(([n,l])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
   $('#list').innerHTML='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);return;
  }
@@ -525,6 +538,7 @@ F.addEventListener('submit',async e=>{
  const id=editing||(slug(d.city+'-'+d.name)||'v')+'-'+Date.now().toString(36);
  $('#save').disabled=true;
  try{
+  if(typeof d.lat!=='number'||d.address!==old.address||d.city!==old.city){const ll=await geocode(d);if(ll){d.lat=ll[0];d.lon=ll[1]}}
   const {error}=await sb.from('venues').upsert({id,data:d,updated_at:new Date().toISOString(),updated_by:me.email});if(error)throw error;
   if(editing){for(const p of allPh({id}).filter(p=>!photos.includes(p)))await delPhoto(p)}
   await loadVenues();
@@ -545,102 +559,76 @@ $('#del').onclick=async()=>{
 };
 
 
-let soloC=false;try{soloC=localStorage.getItem('venue-solo')==='1'}catch(e){}
-let WM=null,mapOn=false,selCountry=null,mapLevel='world',curVB=null,vbAnim=0;
-try{mapOn=localStorage.getItem('venue-map')==='1';}catch(e){}
-async function loadMap(){if(WM)return WM;try{WM=await fetch('world.json').then(r=>r.json())}catch(e){return {c:[],p:{},K:{},W:1000,H:520}}return WM}
-function vpt(m,v){if(m.p[v.id])return m.p[v.id];if(!m.k||typeof v.lat!=='number'||typeof v.lon!=='number')return null;const l=v.lon*Math.PI/180,p=v.lat*Math.PI/180,p2=p*p,p4=p2*p2;const x=l*(0.8707-0.131979*p2+p4*(-0.013791+p4*(0.003971*p2-0.001529*p4)));const y=p*(1.007226+p2*(0.015085+p4*(-0.044475+0.028874*p2-0.005916*p4)));return [+(x*m.k+m.t[0]).toFixed(1),+(-y*m.k+m.t[1]).toFixed(1)]}
-function contOf(m,n){const c=m.c.find(x=>x[0]===n);return c?c[3]:null}
+// Mappa a tessere (stile Google Maps) con Leaflet: strade, città, pin delle venue
+let selCountry=null,mapLevel='world',mapOn=false,LM=null,LTiles=null,LPins=null,mapZoomed=false,pinsKey='';
+try{mapOn=localStorage.getItem('venue-map')==='1'}catch(e){}
+function setLevel(l){mapLevel=l}
 function isFull(){return $('#mapbox').classList.contains('full')}
-function mapAR(m){const s=$('#map');if(isFull()&&s.clientHeight)return s.clientWidth/s.clientHeight;return m.W/m.H}
-function fitVB(m,[x,y,w,h]){const ar=mapAR(m),cx=x+w/2,cy=y+h/2;if(w/h>ar)h=w/ar;else w=h*ar;return [cx-w/2,cy-h/2,w,h]}
 function setFull(on,noHist){if(isFull()===on)return;$('#mapbox').classList.toggle('full',on);document.documentElement.classList.toggle('mapfull',on);
  if(on&&!noHist)try{history.pushState({mf:1},'')}catch(e){}
- curVB=null;drawMap.last=null;drawMap()}
+ drawScope();if(LM)setTimeout(()=>{LM.invalidateSize();drawPins()},60)}
 function closeFull(){if(history.state&&history.state.mf)history.back();else setFull(false)}
 window.addEventListener('popstate',()=>{if(isFull())setFull(false,true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isFull()&&!document.querySelector('dialog[open]'))closeFull()});
-function targetVB(m){
- let b;
- if(selCountry){const c=m.c.find(x=>x[0]===selCountry);b=c?c[2].slice():[0,0,m.W,m.H];
-  // overseas territories: keep the box around the venues if the country box is huge
-  const pts=venues.filter(v=>v.country===selCountry).map(v=>vpt(m,v)).filter(Boolean);
-  if(pts.length&&(b[2]-b[0]>m.W*0.25)){b=[1e9,1e9,-1e9,-1e9];}
-  pts.forEach(q=>{b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]});
-  if(b[0]>b[2])b=c?c[2].slice():[0,0,m.W,m.H];
- }else if(m.K&&m.K[mapLevel])b=m.K[mapLevel].slice();else return fitVB(m,[0,0,m.W,m.H]);
- let w=Math.max(b[2]-b[0],m.W*0.025),h=Math.max(b[3]-b[1],m.H*0.025);const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
- const pad=selCountry?1.25:1.08;w*=pad;h*=pad;const ar=mapAR(m);if(w/h>ar)h=w/ar;else w=h*ar;
- return [cx-w/2,cy-h/2,w,h];
+const tileUrl=()=>document.documentElement.classList.contains('lt')?'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const num=x=>{const n=typeof x==='number'?x:parseFloat(x);return isFinite(n)?n:null};
+function vLL(v){const a=num(v.lat),o=num(v.lon);return a===null||o===null?null:[a,o]}
+function ensureMap(){
+ if(LM||typeof L==='undefined')return LM;
+ let view=null;try{view=JSON.parse(localStorage.getItem('venue-view')||'null')}catch(e){}
+ LM=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:2,maxZoom:18,zoomSnap:0.5,attributionControl:true});
+ LM.attributionControl.setPrefix(false);
+ L.control.zoom({position:'topright',zoomInTitle:'Ingrandisci',zoomOutTitle:'Rimpicciolisci'}).addTo(LM);
+ LTiles=L.tileLayer(tileUrl(),{subdomains:'abcd',maxZoom:19,detectRetina:true,attribution:'© OpenStreetMap © CARTO'}).addTo(LM);
+ new MutationObserver(()=>{const u=tileUrl();if(LTiles._url!==u)LTiles.setUrl(u)}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ if(view&&view.c)LM.setView(view.c,view.z);else LM.setView([46,12],4);
+ LM.on('zoomend moveend',()=>{try{const c=LM.getCenter();localStorage.setItem('venue-view',JSON.stringify({c:[c.lat,c.lng],z:LM.getZoom()}))}catch(e){}
+  drawPins();listInView();const z=LM.getZoom()>=6;if(z!==mapZoomed){mapZoomed=z;$('#hero').hidden=!cur&&mapZoomed}});
+ LM.on('click',()=>{if(!isFull())setFull(true)});
+ return LM}
+function cityPts(){const m={};for(const v of venues){const p=vLL(v);if(!p)continue;const k=v.city||v.name;(m[k]=m[k]||{city:k,pts:[],n:0}).pts.push(p);m[k].n++}
+ return Object.values(m).map(c=>({...c,ll:[c.pts.reduce((s,p)=>s+p[0],0)/c.pts.length,c.pts.reduce((s,p)=>s+p[1],0)/c.pts.length]}))}
+function drawPins(){
+ if(!LM)return;const z=LM.getZoom(),cs=cityPts();
+ // raggruppa le città troppo vicine sullo schermo (come Google Maps)
+ const P=cs.map(c=>({c,pt:LM.latLngToLayerPoint(c.ll)})),used=new Set(),groups=[];
+ for(let i=0;i<P.length;i++){if(used.has(i))continue;const g=[P[i]];used.add(i);
+  for(let j=i+1;j<P.length;j++){if(!used.has(j)&&P[i].pt.distanceTo(P[j].pt)<34){g.push(P[j]);used.add(j)}}groups.push(g)}
+ const key=z+'|'+groups.map(g=>g.map(x=>x.c.city).join(',')).join(';')+'|'+venues.length;if(key===pinsKey)return;pinsKey=key;
+ if(LPins)LPins.remove();LPins=L.layerGroup().addTo(LM);
+ for(const g of groups){
+  if(g.length===1){const c=g[0].c;
+   const ic=L.divIcon({className:'vpin',html:`<i></i><b>${esc(c.city)}${c.n>1?` <small>${c.n}</small>`:''}</b>`,iconSize:[22,22],iconAnchor:[11,11]});
+   L.marker(c.ll,{icon:ic,title:c.city+' · '+c.n+' venue',riseOnHover:true}).on('click',()=>openCity(c.city)).addTo(LPins)}
+  else{const n=g.reduce((s,x)=>s+x.c.n,0),b=L.latLngBounds(g.flatMap(x=>x.c.pts)),ll=b.getCenter();
+   const ic=L.divIcon({className:'vclu',html:`<span>${n}</span>`,iconSize:[38,38],iconAnchor:[19,19]});
+   L.marker(ll,{icon:ic,title:g.map(x=>x.c.city).join(', ')}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.4),{maxZoom:Math.max(LM.getZoom()+2,7),duration:0.6}),isFull()?80:0)}).addTo(LPins)}
+ }
 }
-function setVB(m,to){
- const svg=$('#map');cancelAnimationFrame(vbAnim);
- const from=curVB||to;if(!curVB||matchMedia('(prefers-reduced-motion: reduce)').matches){curVB=to;svg.setAttribute('viewBox',to.join(' '));scaleMarks(m);return}
- const t0=performance.now(),D=550;
- const step=t=>{let k=Math.min(1,(t-t0)/D);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;curVB=from.map((x,i)=>x+(to[i]-x)*k);svg.setAttribute('viewBox',curVB.join(' '));scaleMarks(m);if(k<1)vbAnim=requestAnimationFrame(step)};
- vbAnim=requestAnimationFrame(step);
-}
-function scaleMarks(m){const z=curVB[2]/m.W;$('#map').style.setProperty('--z',z);$('#map').classList.toggle('zc',z<0.13);
- document.querySelectorAll('#map circle').forEach(c=>c.setAttribute('r',(+c.dataset.r)*z*1.6));
- {const u=curVB[2]/($('#map').clientWidth||m.W);document.querySelectorAll('#map g.city text').forEach(t=>{t.setAttribute('font-size',12.5*u);t.setAttribute('stroke-width',3*u)})}
- const px=($('#map').clientWidth||m.W)/curVB[2];
- document.querySelectorAll('#map text.cn').forEach(t=>{if(t.classList.contains('kn')){const f=12.5/px;t.style.display='';t.setAttribute('font-size',f);t.setAttribute('stroke-width',f*0.22);return}let f=+t.dataset.f;const sp=f*px;
-  if(sp<9){t.style.display='none';return}t.style.display='';if(sp>20)f=20/px;t.setAttribute('font-size',f);t.setAttribute('stroke-width',f*0.22)})}
+function openCity(c){setFull(false);pick(c);setTimeout(()=>{const l=$('#list');if(l)window.scrollTo({top:l.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},250)}
+function listInView(){
+ if(!LM)return;const z=LM.getZoom();
+ if(z<5){$('#mlist').innerHTML=`<p>Tocca un numero per avvicinarti, oppure ingrandisci con due dita. Tocca un nome per aprire la città.</p>`;return}
+ const b=LM.getBounds(),vs=venues.filter(v=>{const p=vLL(v);return p&&b.contains(p)}).sort((a,c)=>(a.city+a.name).localeCompare(c.city+c.name,'it'));
+ $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
+function drawScope(){$('#mscope').innerHTML=`<span class="mt">Mappa</span>${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}`}
 async function drawMap(){
  const show=mapOn||!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
- const cf=$('#ctry');cf.innerHTML=selCountry?`<button class="chip" aria-pressed="true" id="cclr">${esc(selCountry)} ×</button>`:'';
- if(!show)return;const m=await loadMap();const svg=$('#map');
- if(mapLevel!=='world'&&!(m.K&&m.K[mapLevel]))mapLevel='world';
- const lvl=selCountry?'c':(mapLevel==='world'?'world':'k');
- const label=selCountry?selCountry:(lvl==='k'?mapLevel:'Mondo');
- $('#mscope').innerHTML=`<span class="mt">${esc(label)}</span><span style="display:flex;gap:8px">${selCountry?`<button class="back solo" data-solo="1" aria-pressed="${soloC}">${soloC?'Mostra tutto':'Solo '+esc(selCountry)}</button>`:''}${lvl!=='world'?'<button class="back" data-back="1" aria-label="Indietro">←</button>':''}${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}</span>`;
- const cnt={};for(const v of venues)if(v.country)cnt[v.country]=(cnt[v.country]||0)+1;
- let marks='';
- {const byCity={},inC={};venues.forEach(v=>{const q=vpt(m,v);if(!q)return;(byCity[v.city]=byCity[v.city]||[]).push(q);if(v.country===selCountry)inC[v.city]=1});
-  marks=Object.entries(byCity).map(([c,qs])=>{const x=qs.reduce((s,q)=>s+q[0],0)/qs.length,y=qs.reduce((s,q)=>s+q[1],0)/qs.length;
-   const w=!inC[c];return `<g class="city${w?' w':''}" data-city="${esc(c)}"><circle cx="${x}" cy="${y}" data-r="${w?2.4:5}"><title>${esc(c)} · ${qs.length} venue</title></circle><text x="${x}" y="${y}" dx="0.6em" dy="0.35em">${esc(c)}</text></g>`}).join('');
- }
- let labs='';
-labs=m.c.filter(c=>c[4]).map(([n,d,b,k,a,r])=>{const f=Math.min(r*1.15,(r*4.2)/(0.58*n.length));return `<text class="cn${cnt[n]?' has':''}" x="${a[0]}" y="${a[1]}" data-f="${f.toFixed(3)}">${esc(n)}</text>`}).join('');
- svg.dataset.lvl=lvl;svg.classList.toggle('solo',soloC);svg.innerHTML=m.c.map(([n,d,b,k])=>`<path d="${d}" data-c="${esc(n)}" data-k="${esc(k)}" class="${cnt[n]?'has':''}${n===selCountry?' sel':''}"><title>${esc(lvl==='world'?k:n)}${lvl!=='world'&&cnt[n]?' · '+cnt[n]+' venue':''}</title></path>`).join('')+labs+marks;
- const to=targetVB(m);if(!curVB)svg.setAttribute('viewBox',to.join(' '));
- if(!curVB||!drawMap.last||to.some((x,i)=>Math.abs(x-drawMap.last[i])>0.5)){drawMap.last=to;setVB(m,to)}else scaleMarks(m);
- const vs=venues.filter(v=>v.country===selCountry).sort((a,b)=>(a.city+a.name).localeCompare(b.city+b.name,'it'));
- let chips='';
-
- $('#mlist').innerHTML=selCountry?`<div class="vlist">${vs.map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:`<p>${lvl==='world'?'Tocca un paese colorato. Con due dita ingrandisci la mappa.':'Tocca un paese colorato. Con due dita ingrandisci la mappa.'}</p>${chips}`;
+ if(!show)return;drawScope();if(!ensureMap())return;
+ setTimeout(()=>{LM.invalidateSize();pinsKey='';drawPins();listInView()},30);
 }
 function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;setFull(false);cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
-function setLevel(l){mapLevel=l;try{localStorage.setItem('venue-level',l)}catch(e){}}
 $('#mfs').addEventListener('click',e=>{e.stopPropagation();if(isFull())closeFull();else setFull(true)});
-$('#mscope').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeFull();return}if(e.target.closest('[data-solo]')){soloC=!soloC;try{localStorage.setItem('venue-solo',soloC?'1':'0')}catch(_){}drawMap();return}if(!e.target.closest('[data-back]'))return;selCountry=null;if(cur)cur=null;setLevel('world');render()});
-$('#map').addEventListener('mouseover',e=>{if($('#map').dataset.lvl!=='world')return;const p=e.target.closest('path');const k=p?p.dataset.c:null;if(k===$('#map')._hk)return;$('#map')._hk=k;document.querySelectorAll('#map path').forEach(x=>x.classList.toggle('hl',!!k&&x.dataset.c===k))});
-$('#map').addEventListener('mouseleave',()=>{$('#map')._hk=null;document.querySelectorAll('#map path.hl').forEach(x=>x.classList.remove('hl'))});
+$('#mscope').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeFull()});
 $('#mMap').onclick=()=>{mapOn=!mapOn;try{localStorage.setItem('venue-map',mapOn?'1':'0')}catch(e){}drawMap()};
 $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry=null;render()}});
-// Zoom e spostamento solo sulla mappa: due dita per ingrandire, un dito per spostare
-{const svg=$('#map'),pts=new Map();let g0=null,moved=false;
- const pt=(x,y)=>{const r=svg.getBoundingClientRect();return [curVB[0]+(x-r.left)/r.width*curVB[2],curVB[1]+(y-r.top)/r.height*curVB[3]]};
- const clampVB=(v)=>{const m=WM;if(!m)return v;let [x,y,w,h]=v;const k=Math.min(1,Math.max(m.W*0.008/w,1));w*=k;h*=k;if(w>m.W){h*=m.W/w;w=m.W}
-  if(w>=m.W*0.999)return fitVB(m,[0,0,m.W,m.H]);x=Math.min(Math.max(x,-w*0.25),m.W-w*0.75);y=Math.min(Math.max(y,-h*0.25),m.H-h*0.75);return [x,y,w,h]};
- const apply=v=>{cancelAnimationFrame(vbAnim);curVB=clampVB(v);svg.setAttribute('viewBox',curVB.join(' '));scaleMarks(WM)};
- const snap=()=>{const a=[...pts.values()];const c=a.length>1?[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2]:[a[0].x,a[0].y];
-  g0={vb:curVB.slice(),c,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,p:pt(c[0],c[1]),n:a.length}};
- svg.addEventListener('pointerdown',e=>{if(!curVB||!WM)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)moved=false;snap()});
- svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const a=[...pts.values()],r=svg.getBoundingClientRect();
-  if(a.length>1&&g0.n>1){const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,c=[(a[0].x+a[1].x)/2,(a[1].y+a[0].y)/2];const k=g0.d/d;
-   const w=g0.vb[2]*k,h=g0.vb[3]*k;moved=true;apply([g0.p[0]-(c[0]-r.left)/r.width*w,g0.p[1]-(c[1]-r.top)/r.height*h,w,h])}
-  else if(a.length===1){const dx=a[0].x-g0.c[0],dy=a[0].y-g0.c[1];if(!moved&&Math.hypot(dx,dy)<8)return;
-   if(!moved){try{svg.setPointerCapture(e.pointerId)}catch(_){}}moved=true;apply([g0.vb[0]-dx/r.width*g0.vb[2],g0.vb[1]-dy/r.height*g0.vb[3],g0.vb[2],g0.vb[3]])}});
- const up=e=>{pts.delete(e.pointerId);if(moved)window._mapDragAt=Date.now();if(pts.size)snap();else g0=null};
- svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-
- svg.addEventListener('wheel',e=>{if(!e.ctrlKey||!curVB)return;e.preventDefault();const p=pt(e.clientX,e.clientY),k=Math.exp(e.deltaY*0.01),r=svg.getBoundingClientRect();
-  const w=curVB[2]*k,h=curVB[3]*k;apply([p[0]-(e.clientX-r.left)/r.width*w,p[1]-(e.clientY-r.top)/r.height*h,w,h])},{passive:false});
- for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
- document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-}
+$('#mlist').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)goVenue(b.dataset.v)});
+// Niente zoom di tutta la pagina: solo la mappa e le foto si ingrandiscono
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+// Posizione automatica di una venue dall'indirizzo (OpenStreetMap)
+async function geocode(d){const qs=[d.address,[d.name,d.city,d.country].filter(Boolean).join(', '),[d.city,d.country].filter(Boolean).join(', ')].filter(Boolean);
+ for(const q of qs){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=it&q='+encodeURIComponent(q));const j=await r.json();if(j&&j[0])return [+(+j[0].lat).toFixed(6),+(+j[0].lon).toFixed(6)]}catch(e){}}return null}
 // Zoom con due dita anche sulla foto a tutto schermo
 {const im=$('#lbi'),pts=new Map();let z={s:1,x:0,y:0},g0=null;
  const set=()=>{im.style.transform=z.s>1.01?`translate(${z.x}px,${z.y}px) scale(${z.s})`:''};
@@ -655,21 +643,6 @@ $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry
  const up=e=>{pts.delete(e.pointerId);const a=[...pts.values()];g0=a.length?{z:{...z},a:a.map(p=>({...p})),d:0}:null;if(z.s<=1.01)window._lbReset()};
  im.addEventListener('pointerup',up);im.addEventListener('pointercancel',up);
 }
-$('#map').addEventListener('click',e=>{
- if(Date.now()-(window._mapDragAt||0)<500)return;
- const openCity=c=>{setFull(false);pick(c);setTimeout(()=>{const l=$('#list');if(l)window.scrollTo({top:l.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},250)};
- const g=e.target.closest('g.city');if(g){openCity(g.dataset.city);return}
- {const svg=$('#map');let best=null,bd=26;svg.querySelectorAll('g.city').forEach(x=>{if(x.classList.contains('w')&&!svg.classList.contains('zc'))return;const r=x.querySelector('circle').getBoundingClientRect();const d=Math.hypot(r.x+r.width/2-e.clientX,r.y+r.height/2-e.clientY);if(d<bd){bd=d;best=x}});if(best){openCity(best.dataset.city);return}}
- const c=e.target.closest('circle[data-v]');if(c&&mapLevel!=='world'&&!selCountry){goVenue(c.dataset.v);return}
- if(!isFull())setFull(true);
- const p=e.target.closest('path');if(!p)return;const n=p.dataset.c,k=p.dataset.k,has=p.classList.contains('has');
- if(!selCountry&&mapLevel==='world'&&!has)return;
- if(!has)return;
- setLevel(k);selCountry=n;if(cur&&!venues.some(v=>v.city===cur&&v.country===n))cur=null;render()});
-$('#mlist').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){goVenue(b.dataset.v);return}
- const k=e.target.closest('[data-k]');if(k){setLevel(k.dataset.k);render();return}
- const c=e.target.closest('[data-cn]');if(c){const m=WM;setLevel(m?contOf(m,c.dataset.cn)||mapLevel:mapLevel);selCountry=c.dataset.cn;if(cur&&!venues.some(v=>v.city===cur&&v.country===selCountry))cur=null;render()}});
-
 $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{
  const files=imgs(e.target.files);e.target.value='';if(!files.length)return;
@@ -799,7 +772,7 @@ $('#dvx').onclick=()=>$('#dv').close();
 $('#dv').addEventListener('close',()=>{dvGen++;$('#dvc').innerHTML=''});
 $('#dv').addEventListener('contextmenu',e=>e.preventDefault());
 let gEmail='',started=false;
-function gate(on){$('#gate').hidden=!on;$('#app').hidden=on}
+function gate(on){$('#gate').hidden=!on;$('#app').hidden=on;if(on)document.documentElement.classList.remove('locked')}
 $('#gsend').onclick=async()=>{
  const email=$('#gmail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){$('#gmsg').textContent='Scrivi un\'email valida.';return}
  $('#gsend').disabled=true;$('#gmsg').textContent='Invio…';
@@ -815,18 +788,40 @@ $('#gok').onclick=async()=>{
 };
 $('#gcode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#gok').click()});
 $('#gback').onclick=()=>{$('#g1').hidden=false;$('#g2').hidden=true;$('#gmsg').textContent=''};
+// Blocco con Face ID / impronta (passkey del telefono, solo su questo dispositivo)
+const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))};
+const bioGet=()=>{try{return JSON.parse(localStorage.getItem('venue-bio')||'null')}catch(e){return null}};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function bioOK(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+function bioBtn(){const on=!!bioGet();$('#bio').textContent=on?'🔒':'🔓';$('#bio').setAttribute('aria-label',on?'Face ID attivo: tocca per toglierlo':'Attiva Face ID')}
+async function bioOn(){try{const c=await navigator.credentials.create({publicKey:{rp:{name:'Archivio Venue'},user:{id:rnd(16),name:me.email,displayName:me.email},challenge:rnd(32),
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+  localStorage.setItem('venue-bio',JSON.stringify({id:b64u.enc(c.rawId),email:me.email}));bioBtn();toast('Face ID attivo')}catch(e){toast('Face ID non attivato')}}
+async function unlock(auto){const b=bioGet();if(!b){document.documentElement.classList.remove('locked');return}$('#lkmsg').textContent='';
+ try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(b.id)}],userVerification:'required',timeout:60000}});
+  document.documentElement.classList.remove('locked');bioHidden=0}catch(e){if(auto!==true)$('#lkmsg').textContent='Non sbloccata. Riprova.'}}
+let bioHidden=0;
+document.addEventListener('visibilitychange',()=>{if(!bioGet()||!me)return;if(document.visibilityState==='hidden')bioHidden=Date.now();else if(bioHidden&&Date.now()-bioHidden>60e3){document.documentElement.classList.add('locked');unlock(true)}});
+$('#lkgo').onclick=()=>unlock();
+$('#lkout').onclick=async()=>{localStorage.removeItem('venue-bio');document.documentElement.classList.remove('locked');await sb.auth.signOut();location.reload()};
+$('#bioyes').onclick=()=>{$('#bioask').close();bioOn()};$('#biono').onclick=()=>{localStorage.setItem('venue-bio-no','1');$('#bioask').close()};
+async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){document.documentElement.classList.remove('locked');return}bioBtn();
+ const b=bioGet();if(b&&b.email!==me.email){localStorage.removeItem('venue-bio');document.documentElement.classList.remove('locked');bioBtn()}
+ else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
+ else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
+ $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
 async function start(session){
  if(!session){gate(true);return}
  if(started)return;started=true;me=session.user;
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><span style="opacity:.5">v24</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v25</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
   $('#theme').onclick=()=>{setTheme(NX[getTheme()]);lab();toast('Tema: '+TH[getTheme()][1])}}
- applyRole();sb.rpc('touch_me').then(()=>{},()=>{});if(isAdmin)checkNew();
+ applyRole();bioInit();sb.rpc('touch_me').then(()=>{},()=>{});if(isAdmin)checkNew();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
  try{await Promise.all([loadVenues(),loadPhotos(),loadDocs()]);await signAll()}catch(e){$('#city').textContent='Errore di caricamento';return}
  render();
