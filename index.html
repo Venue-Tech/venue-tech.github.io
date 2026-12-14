@@ -66,7 +66,7 @@ main{padding:28px 0 64px}
 .thumbs{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#0b0a0d}
 .thumbs button{flex:none;width:56px;height:42px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:none}
 .thumbs button[aria-current=true]{border-color:var(--red)}
-.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}.thumbs button{position:relative}.thumbs .tn{position:absolute;left:2px;bottom:2px;min-width:16px;padding:0 3px;border-radius:4px;background:rgba(0,0,0,.65);color:#fff;font:700 11px/16px system-ui,sans-serif;font-style:normal;text-align:center}#lbc{position:absolute;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:15px;padding:4px 14px;border-radius:999px}
 .info{padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:14px}
 .info h2{font-size:clamp(28px,4vw,40px);font-weight:800}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:15px}
@@ -317,7 +317,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
-<dialog id="lb"><button class="x" id="lbx" aria-label="Chiudi">×</button><button class="nav p" id="lbp" aria-label="Foto precedente">‹</button><canvas id="lbi" role="img" aria-label="Foto"></canvas><button class="nav n" id="lbn" aria-label="Foto successiva">›</button><button class="btn small" id="lbdel" hidden style="position:absolute;left:12px;bottom:12px">Elimina foto</button></dialog>
+<dialog id="lb"><button class="x" id="lbx" aria-label="Chiudi">×</button><button class="nav p" id="lbp" aria-label="Foto precedente">‹</button><canvas id="lbi" role="img" aria-label="Foto"></canvas><span id="lbc"></span><button class="nav n" id="lbn" aria-label="Foto successiva">›</button><button class="btn small" id="lbdel" hidden style="position:absolute;left:12px;bottom:12px">Elimina foto</button></dialog>
 <dialog id="dv"><div class="dvh"><b id="dvt"></b><button type="button" id="dvx" aria-label="Chiudi">×</button></div><div id="dvc"></div></dialog>
 <div class="toast" id="toast"></div>
 
@@ -400,12 +400,12 @@ function allPh(v){return photosAll.filter(x=>x.venue_id===v.id).sort((a,b)=>(a.o
 function card(v){
  const ph=allPh(v);
  const gal=ph.length?`<div class="strip" data-id="${esc(v.id)}">${ph.map((p,i)=>`<figure><img src="${esc(src(p))}" alt="${esc(v.name)} foto ${i+1}" loading="lazy" data-v="${esc(v.id)}" data-i="${i}"></figure>`).join('')}</div>
-  ${ph.length>1?`<button class="nav p" data-s="-1" aria-label="Foto precedente">‹</button><button class="nav n" data-s="1" aria-label="Foto successiva">›</button>`:''}<span class="count">${ph.length} foto</span>`
+  ${ph.length>1?`<button class="nav p" data-s="-1" aria-label="Foto precedente">‹</button><button class="nav n" data-s="1" aria-label="Foto successiva">›</button>`:''}<span class="count">${ph.length>1?`1 / ${ph.length}`:"1 foto"}</span>`
   :`<div class="empty">${v.sample?'Qui appariranno le tue foto':'Nessuna foto ancora'}</div>`;
  const secs=notesHtml(v);
  const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.name+' '+(v.city||''));
  return `<article class="venue" id="v-${esc(v.id)}">
-  <div><div class="gal">${gal}</div>${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button data-t="${i}" data-id="${esc(v.id)}" aria-current="${i==0}" aria-label="Foto ${i+1}"><img src="${esc(tsrc(p))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}</div>
+  <div><div class="gal">${gal}</div>${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button data-t="${i}" data-id="${esc(v.id)}" aria-current="${i==0}" aria-label="Foto ${i+1}"><img src="${esc(tsrc(p))}" alt="" loading="lazy"><i class="tn">${i+1}</i></button>`).join('')}</div>`:''}</div>
   <div class="info">
    <h2>${esc(v.name)}</h2>
    <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address?`<span>${esc(v.address)}</span>`:''}</div>
@@ -438,7 +438,7 @@ $('#list').addEventListener('click',e=>{
 });
 $('#list').addEventListener('scroll',e=>{
  const st=e.target;if(!st.classList||!st.classList.contains('strip'))return;
- const i=Math.round(st.scrollLeft/st.clientWidth);const th=st.closest('.venue').querySelectorAll('.thumbs button');th.forEach((b,j)=>b.setAttribute('aria-current',j===i))
+ const i=Math.round(st.scrollLeft/st.clientWidth);const th=st.closest('.venue').querySelectorAll('.thumbs button');th.forEach((b,j)=>b.setAttribute('aria-current',j===i));const ct=st.parentElement.querySelector('.count');if(ct&&th.length>1)ct.textContent=(i+1)+' / '+th.length
 },true);
 
 for(const ev of ['contextmenu','dragstart'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('img,canvas,figure,.strip,.thumbs,#lb,#dv'))e.preventDefault()},{capture:true});
@@ -447,7 +447,7 @@ async function drawLb(u){const gen=++lbGen,c=$('#lbi');let ou;
  try{const bl=await (await fetch(u)).blob();if(gen!==lbGen)return;ou=URL.createObjectURL(bl);const im=new Image();im.src=ou;await im.decode();if(gen!==lbGen)return;
   const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k)||1;c.height=Math.round(im.naturalHeight*k)||1;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);mark(c)}catch(e){toast('Foto non disponibile')}finally{if(ou)URL.revokeObjectURL(ou)}}
-function showLb(){window._lbReset&&window._lbReset();$('#lbdel').hidden=!canEdit;{const c=$('#lbi');c.getContext('2d').clearRect(0,0,c.width,c.height)}drawLb(src(lbList[lbI]));$('#lbp').hidden=$('#lbn').hidden=lbList.length<2}
+function showLb(){window._lbReset&&window._lbReset();$('#lbc').textContent=(lbI+1)+' / '+lbList.length;$('#lbdel').hidden=!canEdit;{const c=$('#lbi');c.getContext('2d').clearRect(0,0,c.width,c.height)}drawLb(src(lbList[lbI]));$('#lbp').hidden=$('#lbn').hidden=lbList.length<2}
 const lbStep=d=>{lbI=(lbI+d+lbList.length)%lbList.length;showLb()};
 $('#lbp').onclick=()=>lbStep(-1);$('#lbn').onclick=()=>lbStep(1);$('#lbx').onclick=()=>$('#lb').close();
 $('#lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1)});
@@ -814,7 +814,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><span style="opacity:.5">v21</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><span style="opacity:.5">v22</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
