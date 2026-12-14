@@ -232,6 +232,7 @@ html.lt #mlist p{color:#5f5a66}html.lt #mlist button{border-color:#d9d4de;backgr
 html.lt #mlist .vlist{border-color:#d9d4de;background:#fff}html.lt #mlist button.vrow{border-bottom-color:#e6e2ea;background:transparent;color:#17151b}
 html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f3f1f5}html.lt #mlist .vc{color:#c41d35}html.lt #mlist .vn{color:#17151b}html.lt #mlist .va{color:#5f5a66}
 .who .th{text-decoration:none!important;font-size:15px}
+.meta a.addr{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #lock{display:none;position:fixed;inset:0;z-index:99999;background:#131116;color:#f1eef4;place-items:center;padding:24px;text-align:center}html.locked #lock{display:grid}html.locked body{overflow:hidden}
 #lock .lk{display:grid;gap:16px;max-width:340px}#lock .brand{font-size:28px}#lock .btn{min-height:54px;font-size:17px}#lkmsg{color:#ff8a99;min-height:1.2em;margin:0}#lock .lkout{background:none;border:0;color:#a9a3b0;text-decoration:underline;font-size:14px}
 
@@ -362,7 +363,11 @@ function listHtml(txt){
   if(sub&&out.length){const last=out[out.length-1];last.subs.push(t)}else out.push({t,subs:[]})}
  return '<ul>'+out.map(i=>`<li>${link0(i.t)}${i.subs.length?'<ul>'+i.subs.map(x=>`<li>${link0(x)}</li>`).join('')+'</ul>':''}</li>`).join('')+'</ul>';
 }
-function sec(title,body,open,cls){return `<details class="sec${cls?' '+cls:''}"${open?' open':''}><summary>${esc(title)}</summary>${body}</details>`}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function dirUrl(v){const ll=vLL(v),q=v.address?[v.name,v.address].filter(Boolean).join(', '):(ll?ll.join(','):'');
+ if(isIOS)return 'maps://?daddr='+encodeURIComponent(q)+(ll?'&ll='+ll.join(','):'');
+ return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)}
+function sec(title,body,open,cls){return `<details class="sec${cls?' '+cls:''}"><summary>${esc(title)}</summary>${body}</details>`}
 function notesHtml(v){
  let h='';const n=String(v.notes||'').trim();
  if(n){const parts=n.split(/^## /m);if(parts[0].trim())h+=sec('📝 Note',listHtml(parts[0]),true);
@@ -437,7 +442,7 @@ function card(v){
   <div><div class="gal">${gal}</div>${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button data-t="${i}" data-id="${esc(v.id)}" aria-current="${i==0}" aria-label="Foto ${i+1}"><img src="${esc(tsrc(p))}" alt="" loading="lazy"><i class="tn">${i+1}</i></button>`).join('')}</div>`:''}</div>
   <div class="info">
    <h2>${esc(v.name)}</h2>
-   <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address?`<span>${esc(v.address)}</span>`:''}</div>
+   <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address||vLL(v)?`<a class="addr" href="${esc(dirUrl(v))}"${isIOS?'':' target="_blank" rel="noopener"'}>📍 ${esc(v.address||'Indicazioni')}</a>`:''}</div>
    ${(v.visits||[]).length?`<div class="tags">${v.visits.map(d=>`<span class="tag">${esc(d)}</span>`).join('')}</div>`:''}
    <div class="secs">${secs||'<p class="dnone">Nessuna nota ancora.</p>'}</div>
    ${canDocs?docsBlock(v):''}
@@ -836,7 +841,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v30</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v31</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
