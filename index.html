@@ -128,6 +128,12 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 #dvc p{color:#f1eef4}
 @media(display-mode:standalone){body{overscroll-behavior-y:none}}
 .modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:10px}
+#backbar{display:none;position:sticky;top:0;z-index:60;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--band);color:#f1eef4;border-bottom:1px solid #2b2731}
+html.lt #backbar{color:#17151b;border-bottom-color:#e6e2ea}
+#backbar button{width:46px;height:46px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:24px;line-height:1;cursor:pointer}
+html.lt #backbar button{border-color:#d9d4de;background:#fff;color:#17151b}
+#bbt{font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.detail #backbar{display:flex}body.detail header,body.detail #mapbox{display:none!important}
 .modes .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 #mapbox{background:var(--band);padding:0 0 20px}
 html.mapfull,html.mapfull body{overflow:hidden}
@@ -277,6 +283,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
   <div class="cities" id="cities" role="toolbar" aria-label="Città"></div>
  </div>
 </header>
+<div id="backbar"><button type="button" id="back" aria-label="Indietro">←</button><span id="bbt"></span></div>
 <section id="mapbox" hidden><div class="wrap"><div id="mscope" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0"></div><div id="mapw"><div id="map" role="region" aria-label="Mappa delle venue"></div><button type="button" id="mfs" aria-label="Mappa a tutto schermo"><span class="i1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="i2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button></div><div id="mlist"></div></div></section>
 <section class="hero" id="hero">
  <div class="wrap">
@@ -395,8 +402,10 @@ function render(){
  $('#sel').innerHTML=`<option value=""${cur?'':' selected'}>Scegli una città…</option>`+cs.map(c=>`<option value="${esc(c.city)}"${c.city===cur?' selected':''}>${esc(c.city)}${c.country?' · '+esc(c.country):''}</option>`).join('');
  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.city)}">`).join('');
  $('#plist').innerHTML=[...new Set(venues.map(v=>v.country).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
- drawMap();
  const c=cs.find(x=>x.city===cur);
+ const wasD=document.body.classList.contains('detail');document.body.classList.toggle('detail',!!c);if(c)$('#bbt').textContent=c.city;
+ if(!c&&wasD){if(render.fromFull){render.fromFull=false;setTimeout(()=>{setFull(true,true);try{history.replaceState({mf:1},'')}catch(e){}},0)}else if(render.homeY!=null){const y=render.homeY;setTimeout(()=>window.scrollTo(0,y),60)}}
+ drawMap();
  $('#sample').hidden=!venues.some(v=>v.sample);
  if(!c&&venues.length){
   const np=venues.reduce((s,v)=>s+allPh(v).length,0),nc=new Set(venues.map(v=>v.country).filter(Boolean)).size;
@@ -413,7 +422,7 @@ function render(){
  const visits=vs.reduce((s,v)=>s+(v.visits||[]).length,0);
  $('#stats').innerHTML=[[vs.length,vs.length==1?'venue':'venue'],[visits,visits==1?'data':'date'],[c.p,c.p==1?'foto':'foto']].map(([n,l])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
  $('#list').innerHTML=vs.map(card).join('');
- if(location.hash.slice(1)!==slug(cur))history.replaceState(null,'','#'+slug(cur));
+ if(location.hash.slice(1)!==slug(cur)){if(!wasD)history.pushState({d:1},'','#'+slug(cur));else history.replaceState(history.state,'','#'+slug(cur))}
 }
 
 function allPh(v){return photosAll.filter(x=>x.venue_id===v.id).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.created_at).localeCompare(String(b.created_at)))}
@@ -437,11 +446,12 @@ function card(v){
   </div></article>`;
 }
 
-function pick(c){cur=c||null;$('#q').value='';render();window.scrollTo({top:$('#hero').offsetTop-0,behavior:'smooth'})}
+function pick(c){if(c&&!cur)render.homeY=window.scrollY;cur=c||null;$('#q').value='';render();window.scrollTo({top:$('#hero').offsetTop-0,behavior:'smooth'})}
 $('#cities').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)pick(b.dataset.c)});
 $('#sel').addEventListener('change',e=>pick(e.target.value));
 $('#q').addEventListener('input',()=>{render()});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#cities [data-c]');if(b)pick(b.dataset.c)}});
+$('#back').onclick=()=>{if(history.state&&history.state.d)history.back();else{cur=null;render()}};
 window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));const c=cities().find(x=>slug(x.city)===h);const n=c?c.city:null;if(n!==cur){cur=n;render()}});
 function goHome(){selCountry=null;mapLevel='world';try{localStorage.setItem('venue-level','world')}catch(e){}pick(null);window.scrollTo({top:0,behavior:'smooth'})}
 $('.brand').style.cursor='pointer';$('.brand').addEventListener('click',goHome);$('#home').addEventListener('click',goHome);
@@ -565,7 +575,7 @@ let selCountry=null,mapLevel='world',mapOn=false,LM=null,LTiles=null,LPins=null,
 try{mapOn=localStorage.getItem('venue-map')==='1'}catch(e){}
 function setLevel(l){mapLevel=l}
 function isFull(){return $('#mapbox').classList.contains('full')}
-function setFull(on,noHist){if(isFull()===on)return;$('#mapbox').classList.toggle('full',on);document.documentElement.classList.toggle('mapfull',on);
+function setFull(on,noHist){if(isFull()===on)return;if(!on&&!noHist&&history.state&&history.state.mf)try{history.replaceState(null,'')}catch(e){}$('#mapbox').classList.toggle('full',on);document.documentElement.classList.toggle('mapfull',on);
  if(on&&!noHist)try{history.pushState({mf:1},'')}catch(e){}
  drawScope();if(LM)setTimeout(()=>{LM.invalidateSize();drawPins()},60)}
 function closeFull(){if(history.state&&history.state.mf)history.back();else setFull(false)}
@@ -615,7 +625,7 @@ function drawPins(){
    L.marker(ll,{icon:ic,title:g.map(x=>x.c.city).join(', ')}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.4),{maxZoom:Math.max(LM.getZoom()+2,7),duration:0.6}),isFull()?80:0)}).addTo(LPins)}
  }
 }
-function openCity(c){setFull(false);pick(c);setTimeout(()=>{const l=$('#list');if(l)window.scrollTo({top:l.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},250)}
+function openCity(c){if(!cur){render.homeY=window.scrollY;render.fromFull=isFull()}setFull(false);pick(c);window.scrollTo(0,0)}
 function listInView(){
  if(!LM)return;const z=LM.getZoom();
  if(z<5){$('#mlist').innerHTML=`<p>I numeri contano le venue della zona e cambiano con lo zoom: nazione, poi città, poi singole venue. Tocca un numero per avvicinarti.</p>`;return}
@@ -623,11 +633,11 @@ function listInView(){
  $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
 function drawScope(){$('#mscope').innerHTML=`<span class="mt">Mappa</span>${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}`}
 async function drawMap(){
- const show=mapOn||!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
+ const show=!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
  if(!show)return;drawScope();if(!ensureMap())return;
  setTimeout(()=>{LM.invalidateSize();pinsKey='';drawPins();listInView()},30);
 }
-function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;setFull(false);cur=v.city;render();setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
+function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;if(!cur){render.homeY=window.scrollY;render.fromFull=isFull()}setFull(false);cur=v.city;render();window.scrollTo(0,0);setTimeout(()=>{const el=document.getElementById('v-'+id);if(el)el.scrollIntoView({behavior:'smooth'})},200)}
 $('#mfs').addEventListener('click',e=>{e.stopPropagation();if(isFull())closeFull();else setFull(true)});
 $('#mscope').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeFull()});
 $('#mMap').onclick=()=>{mapOn=!mapOn;try{localStorage.setItem('venue-map',mapOn?'1':'0')}catch(e){}drawMap()};
@@ -826,7 +836,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v28</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v29</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
