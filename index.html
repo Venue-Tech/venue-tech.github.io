@@ -162,8 +162,9 @@ textarea{min-height:84px;resize:vertical}
 .foot .ghost{color:var(--ink)}
 .msg{font-size:14px;color:var(--red)}
 #lb{width:100vw;max-width:100vw;height:100vh;max-height:100vh;background:#000;border-radius:0}
-#lb img{width:100%;height:100%;object-fit:contain;touch-action:none;transform-origin:0 0}
+#lb canvas{width:100%;height:100%;object-fit:contain;touch-action:none;transform-origin:0 0}
 body{touch-action:manipulation}
+img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #lb .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px}
 #lb .nav{z-index:2}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -187,7 +188,8 @@ body{touch-action:manipulation}
 .mrow .em small{color:var(--mute)}
 .mrow select,.madd input,.madd select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .mrow .rm{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink)}
-.madd{display:flex;gap:8px;flex-wrap:wrap}.madd textarea{flex:1 1 100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}.madd input{flex:1 1 200px}
+.madd{display:flex;gap:8px;flex-wrap:wrap}.madd .mexp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%;font-size:15px}.madd .mexp small{color:var(--mute)}.mrow input[type=date]{min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.mrow .exp{font-size:13px;font-weight:700;color:var(--mute)}.mrow .exp.old{color:#d9213b}
+.madd textarea{flex:1 1 100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}.madd input{flex:1 1 200px}
 </style>
 </head>
 <body>
@@ -278,13 +280,13 @@ body{touch-action:manipulation}
  <p style="margin:0">Solo le email in questa lista possono entrare. Togli una persona e perde subito l'accesso.</p>
  <ul style="margin:0;padding-left:20px"><li><b>Solo visione</b>: vede venue, note e foto.</li><li><b>Solo foto</b>: può anche caricare e scattare foto.</li><li><b>Modifica</b>: può aggiungere e modificare venue ed eliminare foto.</li><li><b>Amministratore</b>: come Modifica, e gestisce questa lista.</li></ul>
  <p style="margin:0">🔒 <b>Documenti riservati</b> (PDP e mappe load out): li vede solo chi ha la spunta.</p>
- <div class="madd"><input id="mnew" type="email" inputmode="email" autocomplete="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><button type="button" class="btn ghost" id="mpick" hidden>📇 Dai contatti</button><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><textarea id="mnote" rows="3" placeholder="Nota per il tecnico (facoltativa): arriva insieme all'invito" aria-label="Nota per il tecnico"></textarea><button type="button" class="btn" id="madd">Aggiungi e invita</button></div>
+ <div class="madd"><input id="mnew" type="email" inputmode="email" autocomplete="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><button type="button" class="btn ghost" id="mpick" hidden>📇 Dai contatti</button><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><label class="mexp">Accesso fino al <input id="mexp" type="date" aria-label="Accesso fino al (facoltativo)"><small>vuoto = senza scadenza</small></label><textarea id="mnote" rows="3" placeholder="Nota per il tecnico (facoltativa): arriva insieme all'invito" aria-label="Nota per il tecnico"></textarea><button type="button" class="btn" id="madd">Aggiungi e invita</button></div>
  <button type="button" class="btn" id="minv" hidden></button>
  <p style="margin:0;color:var(--mute);font-size:14px">L'invito si apre nella tua app di posta, con il link del sito e la tua nota: controlla e premi Invia. Il tecnico entra con la sua email e il codice che riceve.</p>
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
-<dialog id="lb"><button class="x" id="lbx" aria-label="Chiudi">×</button><button class="nav p" id="lbp" aria-label="Foto precedente">‹</button><img id="lbi" alt=""><button class="nav n" id="lbn" aria-label="Foto successiva">›</button><button class="btn small" id="lbdel" hidden style="position:absolute;left:12px;bottom:12px">Elimina foto</button></dialog>
+<dialog id="lb"><button class="x" id="lbx" aria-label="Chiudi">×</button><button class="nav p" id="lbp" aria-label="Foto precedente">‹</button><canvas id="lbi" role="img" aria-label="Foto"></canvas><button class="nav n" id="lbn" aria-label="Foto successiva">›</button><button class="btn small" id="lbdel" hidden style="position:absolute;left:12px;bottom:12px">Elimina foto</button></dialog>
 <dialog id="dv"><div class="dvh"><b id="dvt"></b><button type="button" id="dvx" aria-label="Chiudi">×</button></div><div id="dvc"></div></dialog>
 <div class="toast" id="toast"></div>
 
@@ -408,7 +410,13 @@ $('#list').addEventListener('scroll',e=>{
  const i=Math.round(st.scrollLeft/st.clientWidth);const th=st.closest('.venue').querySelectorAll('.thumbs button');th.forEach((b,j)=>b.setAttribute('aria-current',j===i))
 },true);
 
-function showLb(){window._lbReset&&window._lbReset();$('#lbdel').hidden=!canEdit;$('#lbi').src=src(lbList[lbI]);$('#lbp').hidden=$('#lbn').hidden=lbList.length<2}
+for(const ev of ['contextmenu','dragstart'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('img,canvas,figure,.strip,.thumbs,#lb,#dv'))e.preventDefault()},{capture:true});
+let lbGen=0;
+async function drawLb(u){const gen=++lbGen,c=$('#lbi');let ou;
+ try{const bl=await (await fetch(u)).blob();if(gen!==lbGen)return;ou=URL.createObjectURL(bl);const im=new Image();im.src=ou;await im.decode();if(gen!==lbGen)return;
+  const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k)||1;c.height=Math.round(im.naturalHeight*k)||1;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);mark(c)}catch(e){toast('Foto non disponibile')}finally{if(ou)URL.revokeObjectURL(ou)}}
+function showLb(){window._lbReset&&window._lbReset();$('#lbdel').hidden=!canEdit;{const c=$('#lbi');c.getContext('2d').clearRect(0,0,c.width,c.height)}drawLb(src(lbList[lbI]));$('#lbp').hidden=$('#lbn').hidden=lbList.length<2}
 const lbStep=d=>{lbI=(lbI+d+lbList.length)%lbList.length;showLb()};
 $('#lbp').onclick=()=>lbStep(-1);$('#lbn').onclick=()=>lbStep(1);$('#lbx').onclick=()=>$('#lb').close();
 $('#lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1)});
@@ -627,9 +635,11 @@ $('#shr').onclick=()=>{loadMembers();$('#shd').showModal()};
 if('contacts' in navigator&&'ContactsManager' in window){$('#mpick').hidden=false;$('#mpick').onclick=async()=>{try{const [c]=await navigator.contacts.select(['name','email'],{multiple:false});if(!c)return;const em=(c.email||[])[0];if(!em){toast('Questo contatto non ha email');return}$('#mnew').value=em;if(!$('#mlab').value&&c.name&&c.name[0])$('#mlab').value=c.name[0]}catch(e){toast('Contatti non disponibili')}}}
 $('#shcopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiato')}catch(e){toast(SITE)}};
 async function loadMembers(){const {data,error}=await sb.from('members').select('*').order('added_at');if(error){toast('Errore: '+error.message);return}members=data;renderMembers()}
-function inviteMail(email,label){
+const itDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+function inviteMail(email,label,exp){
  const nota=$('#mnote').value.trim();const nome=label?(' '+label.split(' ')[0]):'';
- const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
+ const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(exp?`\nIl tuo accesso è valido fino al ${itDate(exp)} compreso.\n`:'')+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Accesso archivio venue')+'&body='+encodeURIComponent(body);
 }
 function renderMembers(){
@@ -647,16 +657,21 @@ function renderMembers(){
   const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:22px;height:22px';cb.checked=m.role==='admin'||!!m.docs;cb.disabled=m.role==='admin';
   cb.onchange=async()=>{const {error}=await sb.from('members').update({docs:cb.checked}).eq('email',m.email);toast(error?'Non salvato: '+error.message:(cb.checked?'Ora vede i documenti riservati':'Documenti riservati tolti'));if(!error)m.docs=cb.checked};
   dl.append(cb,document.createTextNode('🔒 Documenti'));
-  const iv=document.createElement('button');iv.type='button';iv.className='rm';iv.textContent='📨 Invita';iv.hidden=self;iv.onclick=()=>inviteMail(m.email,m.label);
-  row.append(em,sel,dl,iv,rm);box.append(row);
+  const iv=document.createElement('button');iv.type='button';iv.className='rm';iv.textContent='📨 Invita';iv.hidden=self;iv.onclick=()=>inviteMail(m.email,m.label,m.role==='admin'?null:m.expires_at);
+  const ex=document.createElement('label');ex.className='exp'+(m.expires_at&&m.expires_at<today()&&m.role!=='admin'?' old':'');if(self||m.role==='admin')ex.style.display='none';
+  const exl=document.createElement('span');const exi=document.createElement('input');exi.type='date';exi.value=m.expires_at||'';exi.setAttribute('aria-label','Accesso fino al');
+  const exTxt=()=>{exl.textContent=!m.expires_at?'⏳ Senza scadenza':(m.expires_at<today()?'⛔ Scaduto il':'⏳ Fino al')};exTxt();
+  exi.onchange=async()=>{const v=exi.value||null;const {error}=await sb.from('members').update({expires_at:v}).eq('email',m.email);toast(error?'Non salvato: '+error.message:(v?'Accesso fino al '+itDate(v):'Senza scadenza'));if(!error){m.expires_at=v;exTxt();ex.classList.toggle('old',!!v&&v<today())}};
+  ex.append(exl,exi);
+  row.append(em,sel,dl,ex,iv,rm);box.append(row);
  }
 }
 $('#madd').onclick=async()=>{
  const email=$('#mnew').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)){toast('Email non valida');return}
- const {error}=await sb.from('members').upsert({email,role:$('#mrole').value,label:$('#mlab').value.trim()||null});if(error){toast('Errore: '+error.message);return}
- const lab=$('#mlab').value.trim();$('#mnew').value='';$('#mlab').value='';toast('Aggiunto');loadMembers();
- const b=$('#minv');b.textContent='📨 Invia invito a '+(lab||email);b.hidden=false;b.onclick=()=>{inviteMail(email,lab);b.hidden=true;$('#mnote').value=''};
- try{inviteMail(email,lab)}catch(e){}
+ const exp=$('#mrole').value==='admin'?null:($('#mexp').value||null);const {error}=await sb.from('members').upsert({email,role:$('#mrole').value,label:$('#mlab').value.trim()||null,expires_at:exp});if(error){toast('Errore: '+error.message);return}
+ const lab=$('#mlab').value.trim();$('#mnew').value='';$('#mlab').value='';$('#mexp').value='';toast('Aggiunto');loadMembers();
+ const b=$('#minv');b.textContent='📨 Invia invito a '+(lab||email);b.hidden=false;b.onclick=()=>{inviteMail(email,lab,exp);b.hidden=true;$('#mnote').value=''};
+ try{inviteMail(email,lab,exp)}catch(e){}
 };
 function applyRole(){
  canEdit=myRole==='edit'||myRole==='admin';canPhoto=canEdit||myRole==='foto';isAdmin=myRole==='admin';
@@ -667,10 +682,11 @@ async function loadPhotos(){const {data,error}=await sb.from('photos').select('*
 async function signAll(force){
  if(force)for(const k in URLS)delete URLS[k];
  const need=[];for(const p of photosAll)for(const k of [p.path,p.thumb_path])if(k&&!URLS[k])need.push(k);
- for(let i=0;i<need.length;i+=500){const {data}=await sb.storage.from('photos').createSignedUrls(need.slice(i,i+500),60*60*24);(data||[]).forEach(d=>{if(d.signedUrl&&d.path)URLS[d.path]=d.signedUrl})}
+ for(let i=0;i<need.length;i+=500){const {data}=await sb.storage.from('photos').createSignedUrls(need.slice(i,i+500),60*60*2);(data||[]).forEach(d=>{if(d.signedUrl&&d.path)URLS[d.path]=d.signedUrl})}
  if(force||!signedAt)signedAt=Date.now();
 }
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>12*3600e3){await Promise.all([loadVenues(),loadPhotos()]).catch(()=>{});await signAll(true);render()}});
+setInterval(async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>80*60e3){await signAll(true);render()}},10*60e3);
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>80*60e3){await Promise.all([loadVenues(),loadPhotos()]).catch(()=>{});await signAll(true);render()}});
 
 const DK={pdp:'PDP',loadout:'Load out',altro:'Doc'};
 async function loadDocs(){if(!canDocs){docsAll=[];return}const {data,error}=await sb.from('docs').select('*');if(error)throw error;docsAll=data}
@@ -745,9 +761,9 @@ async function start(session){
  if(!session){gate(true);return}
  if(started)return;started=true;me=session.user;
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
- if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
+ if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v13</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v15</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
