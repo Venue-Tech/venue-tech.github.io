@@ -127,6 +127,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 #map path{fill:#3a3541;stroke:#1d2a33;stroke-width:.8}
 #map path.has{fill:#7c2532;cursor:pointer}#map path.has:hover{fill:#a82a3e}#map path.sel{fill:var(--red)}
 #map path{vector-effect:non-scaling-stroke}#map[data-lvl=world] path{cursor:pointer}#map[data-lvl=world] path.hl{fill:#5a5363}#map[data-lvl=world] path.hl.has{fill:#a82a3e}#mscope{justify-content:space-between!important;align-items:center}#mscope .mt{color:#f1eef4;font-weight:700;font-size:18px}#mscope .back{min-width:48px;min-height:44px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:22px;cursor:pointer}#mscope .back:hover{background:#2e2a35}#map circle{fill:#fff;stroke:#17151b;stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer}#map circle:hover{fill:#ffd166}#map g.city{cursor:pointer}#map text{fill:#fff;stroke:#1d2a33;paint-order:stroke;font-weight:700;pointer-events:all}
+#map[data-lvl=c] path:not(.sel){display:none}#map[data-lvl=c] text.cn{display:none!important}
 #map text.cn{fill:rgba(241,238,244,.55);font-weight:600;letter-spacing:.02em;pointer-events:none;text-anchor:middle;dominant-baseline:middle;stroke:rgba(20,18,24,.55)}#map text.cn.has{fill:#fff}#map g.city:hover text{fill:#ffd166}.crs{color:#a9a3b0;align-self:center}
 #mlist{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:12px auto 0}
 #mlist button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3541;background:#221f27;color:#f1eef4}
@@ -136,7 +137,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 #mlist button.vrow:last-child{border-bottom:0}
 #mlist button.vrow:active,#mlist button.vrow:hover{background:#2c2833}
 #mlist .vc{grid-column:1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#ff6b7f}
-#mlist .vn{grid-column:1;font-size:17px;font-weight:600;line-height:1.25}
+#mlist .vn{grid-column:1;color:#f6f3f8;font-size:17px;font-weight:600;line-height:1.25}
 #mlist .va{grid-column:2;grid-row:1/3;font-size:28px;line-height:1;color:#a9a3b0}
 #mlist button.big{min-height:48px;padding:0 18px;font-size:16px;font-weight:600}#mlist button span{opacity:.6;margin-left:8px;font-weight:400;font-size:14px}
 @media(max-width:700px){#mlist{padding:0 2px}#mlist button.big{flex:1 1 40%}#mscope .back{min-width:48px;min-height:48px}}
@@ -330,6 +331,7 @@ function cities(){
 
 function render(){
  const cs=cities(),q=$('#q').value.trim().toLowerCase();
+ $('#hero').hidden=!cur&&(!!selCountry||mapLevel!=='world');
  if(cur&&!cs.find(c=>c.city===cur))cur=null;
  if(!cur&&fromHash&&!render.done){const h=cs.find(c=>slug(c.city)===fromHash);if(h)cur=h.city}if(cs.length)render.done=1;
  const base=selCountry?cs.filter(c=>c.country===selCountry):cs;
@@ -733,7 +735,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v9</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><span style="opacity:.5">v10</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  applyRole();
  {const {data:cd}=await sb.rpc('can_docs');canDocs=!!cd}
