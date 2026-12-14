@@ -236,6 +236,7 @@ html.lt #mlist p{color:#5f5a66}html.lt #mlist button{border-color:#d9d4de;backgr
 html.lt #mlist .vlist{border-color:#d9d4de;background:#fff}html.lt #mlist button.vrow{border-bottom-color:#e6e2ea;background:transparent;color:#17151b}
 html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f3f1f5}html.lt #mlist .vc{color:#c41d35}html.lt #mlist .vn{color:#17151b}html.lt #mlist .va{color:#5f5a66}
 .who .th{text-decoration:none!important;font-size:15px}
+#navl a{display:flex;align-items:center;justify-content:center;min-height:52px;font-size:17px;text-decoration:none}#navd{border:0;border-radius:18px;background:var(--bg);color:var(--ink)}#navd::backdrop{background:rgba(0,0,0,.5)}
 .meta a.addr{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #lock{display:none;position:fixed;inset:0;z-index:99999;background:#131116;color:#f1eef4;place-items:center;padding:24px;text-align:center}html.locked #lock{display:grid}html.locked body{overflow:hidden}
 #lock .lk{display:grid;gap:16px;max-width:340px}#lock .brand{font-size:28px}#lock .btn{min-height:54px;font-size:17px}#lkmsg{color:#ff8a99;min-height:1.2em;margin:0}#lock .lkout{background:none;border:0;color:#a9a3b0;text-decoration:underline;font-size:14px}
@@ -252,6 +253,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 </head>
 <body>
 <div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID</button><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
+<dialog id="navd"><form method="dialog" style="padding:20px;display:grid;gap:12px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Indicazioni per <span id="navt"></span></h2><div id="navl" style="display:grid;gap:10px"></div><button class="btn ghost">Annulla</button></form></dialog>
 <dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app, o ci torni dopo un minuto, ti chiede Face ID (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
 <section id="gate">
  <div class="box">
@@ -372,6 +374,14 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform===
 function dirUrl(v){const ll=vLL(v),q=v.address?[v.name,v.address].filter(Boolean).join(', '):(ll?ll.join(','):'');
  if(isIOS)return 'maps://?daddr='+encodeURIComponent(q)+(ll?'&ll='+ll.join(','):'');
  return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)}
+function navLinks(v){const ll=vLL(v),q=v.address?[v.name,v.address].filter(Boolean).join(', '):(ll?ll.join(','):''),e=encodeURIComponent(q);
+ const L=[['🚗 Waze',ll?`https://waze.com/ul?ll=${ll.join(',')}&navigate=yes`:`https://waze.com/ul?q=${e}&navigate=yes`],
+  ['🗺️ Google Maps',`https://www.google.com/maps/dir/?api=1&destination=${ll?ll.join(','):e}`]];
+ if(isIOS)L.push(['🍎 Mappe di Apple',`maps://?daddr=${e}${ll?'&ll='+ll.join(','):''}`]);else L.push(['📍 Altra app',ll?`geo:${ll.join(',')}?q=${ll.join(',')}(${encodeURIComponent(v.name||'')})`:`geo:0,0?q=${e}`]);
+ return L}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-nav]');if(!a)return;e.preventDefault();const v=venues.find(x=>x.id===a.dataset.nav);if(!v)return;
+ $('#navt').textContent=v.name||'Indicazioni';$('#navl').innerHTML=navLinks(v).map(([t,u])=>`<a class="btn ghost" href="${esc(u)}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${t}</a>`).join('');$('#navd').showModal()});
+$('#navl').addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(()=>$('#navd').close(),400)});
 function sec(title,body,open,cls){return `<details class="sec${cls?' '+cls:''}"><summary>${esc(title)}</summary>${body}</details>`}
 function notesHtml(v){
  let h='';const n=String(v.notes||'').trim();
@@ -448,7 +458,7 @@ function card(v){
   <div><div class="gal">${gal}</div>${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button data-t="${i}" data-id="${esc(v.id)}" aria-current="${i==0}" aria-label="Foto ${i+1}"><img src="${esc(tsrc(p))}" alt="" loading="lazy"><i class="tn">${i+1}</i></button>`).join('')}</div>`:''}</div>
   <div class="info">
    <h2>${esc(v.name)}</h2>
-   <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address||vLL(v)?`<a class="addr" href="${esc(dirUrl(v))}"${isIOS?'':' target="_blank" rel="noopener"'}>📍 ${esc(v.address||'Indicazioni')}</a>`:''}</div>
+   <div class="meta">${v.type?`<span><b>${esc(v.type)}</b></span>`:''}${v.capacity?`<span>Capienza <b>${esc(v.capacity)}</b></span>`:''}${v.address||vLL(v)?`<a class="addr" href="${esc(dirUrl(v))}" data-nav="${esc(v.id)}">📍 ${esc(v.address||'Indicazioni')}</a>`:''}</div>
    ${(v.visits||[]).length?`<div class="tags">${v.visits.map(d=>`<span class="tag">${esc(d)}</span>`).join('')}</div>`:''}
    <div class="secs">${secs||'<p class="dnone">Nessuna nota ancora.</p>'}</div>
    ${canDocs?docsBlock(v):''}
@@ -871,7 +881,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v32</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v33</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
