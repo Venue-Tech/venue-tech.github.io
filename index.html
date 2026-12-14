@@ -143,10 +143,10 @@ html.lt #mfs{background:rgba(255,255,255,.9);color:#17151b;border-color:#d9d4de}
 #map{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(300px,62vw,480px);background:#1d2a33;border-radius:14px;overflow:hidden;z-index:0}
 html.lt #map{background:#aad3df}
 html:not(.lt) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}html:not(.lt) #map{background:#2b2f36}
-.vpin{background:none;border:0}.vpin i{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:50%;background:#d9213b;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.vpin b{position:absolute;left:24px;top:2px;white-space:nowrap;font:700 13px/18px Inter,system-ui,sans-serif;color:#17151b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.vpin small{font-size:11px;color:#d9213b}
+.vpin{background:none;border:0}.vpin i{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#d9213b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.vpin b{position:absolute;left:20px;top:2px;white-space:nowrap;font:700 12px/18px Inter,system-ui,sans-serif;color:#17151b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.vpin small{font-size:11px;color:#d9213b}
 html:not(.lt) .vpin b{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
-.vclu{background:none;border:0}.vclu span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#d9213b;color:#fff;font:800 14px Inter,system-ui,sans-serif;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.vclu{background:none;border:0}.vclu span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#d9213b;color:#fff;font:800 12px Inter,system-ui,sans-serif;border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .leaflet-control-attribution{font-size:9px!important}.leaflet-touch .leaflet-bar a{width:40px;height:40px;line-height:40px}
 #map path{fill:#3a3541;stroke:#1d2a33;stroke-width:.8}
 #map path.has{fill:#7c2532;cursor:pointer}#map path.has:hover{fill:#a82a3e}#map path.sel{fill:var(--red)}
@@ -589,27 +589,36 @@ function ensureMap(){
  return LM}
 function cityPts(){const m={};for(const v of venues){const p=vLL(v);if(!p)continue;const k=v.city||v.name;(m[k]=m[k]||{city:k,pts:[],n:0}).pts.push(p);m[k].n++}
  return Object.values(m).map(c=>({...c,ll:[c.pts.reduce((s,p)=>s+p[0],0)/c.pts.length,c.pts.reduce((s,p)=>s+p[1],0)/c.pts.length]}))}
+function venuePts(){return venues.map(v=>{const p=vLL(v);return p?{city:v.name,ll:p,pts:[p],n:1,v:v.id,sub:v.city}:null}).filter(Boolean)}
 function drawPins(){
- if(!LM)return;const z=LM.getZoom(),cs=cityPts();
+ if(!LM)return;const z=LM.getZoom(),cs=z>=12?venuePts():cityPts();
+ if(z<5){// a zoom basso: un cerchio per nazione con il totale
+  const byC={};for(const v of venues){const p=vLL(v);if(!p)continue;const k=v.country||'?';(byC[k]=byC[k]||{n:0,pts:[]}).n++;byC[k].pts.push(p)}
+  const key='C'+z+'|'+Object.keys(byC).join(',')+'|'+venues.length;if(key===pinsKey)return;pinsKey=key;
+  if(LPins)LPins.remove();LPins=L.layerGroup().addTo(LM);
+  for(const [k,g] of Object.entries(byC)){const b=L.latLngBounds(g.pts),ll=[g.pts.reduce((s,p)=>s+p[0],0)/g.n,g.pts.reduce((s,p)=>s+p[1],0)/g.n];
+   const ic=L.divIcon({className:'vclu',html:`<span>${g.n}</span>`,iconSize:[28,28],iconAnchor:[14,14]});
+   L.marker(ll,{icon:ic,title:k+' · '+g.n+' venue'}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.3),{maxZoom:9,duration:0.6}),isFull()?80:0)}).addTo(LPins)}
+  return}
  // raggruppa le città troppo vicine sullo schermo (come Google Maps)
  const P=cs.map(c=>({c,pt:LM.latLngToLayerPoint(c.ll)})),used=new Set(),groups=[];
  for(let i=0;i<P.length;i++){if(used.has(i))continue;const g=[P[i]];used.add(i);
-  for(let j=i+1;j<P.length;j++){if(!used.has(j)&&P[i].pt.distanceTo(P[j].pt)<34){g.push(P[j]);used.add(j)}}groups.push(g)}
+  for(let j=i+1;j<P.length;j++){if(!used.has(j)&&P[i].pt.distanceTo(P[j].pt)<26){g.push(P[j]);used.add(j)}}groups.push(g)}
  const key=z+'|'+groups.map(g=>g.map(x=>x.c.city).join(',')).join(';')+'|'+venues.length;if(key===pinsKey)return;pinsKey=key;
  if(LPins)LPins.remove();LPins=L.layerGroup().addTo(LM);
  for(const g of groups){
   if(g.length===1){const c=g[0].c;
    const ic=L.divIcon({className:'vpin',html:`<i></i><b>${esc(c.city)}${c.n>1?` <small>${c.n}</small>`:''}</b>`,iconSize:[22,22],iconAnchor:[11,11]});
-   L.marker(c.ll,{icon:ic,title:c.city+' · '+c.n+' venue',riseOnHover:true}).on('click',()=>openCity(c.city)).addTo(LPins)}
+   L.marker(c.ll,{icon:ic,title:c.v?c.city+' · '+c.sub:c.city+' · '+c.n+' venue',riseOnHover:true}).on('click',()=>c.v?goVenue(c.v):openCity(c.city)).addTo(LPins)}
   else{const n=g.reduce((s,x)=>s+x.c.n,0),b=L.latLngBounds(g.flatMap(x=>x.c.pts)),ll=b.getCenter();
-   const ic=L.divIcon({className:'vclu',html:`<span>${n}</span>`,iconSize:[38,38],iconAnchor:[19,19]});
+   const ic=L.divIcon({className:'vclu',html:`<span>${n}</span>`,iconSize:[28,28],iconAnchor:[14,14]});
    L.marker(ll,{icon:ic,title:g.map(x=>x.c.city).join(', ')}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.4),{maxZoom:Math.max(LM.getZoom()+2,7),duration:0.6}),isFull()?80:0)}).addTo(LPins)}
  }
 }
 function openCity(c){setFull(false);pick(c);setTimeout(()=>{const l=$('#list');if(l)window.scrollTo({top:l.getBoundingClientRect().top+scrollY-8,behavior:'smooth'})},250)}
 function listInView(){
  if(!LM)return;const z=LM.getZoom();
- if(z<5){$('#mlist').innerHTML=`<p>Tocca un numero per avvicinarti, oppure ingrandisci con due dita. Tocca un nome per aprire la città.</p>`;return}
+ if(z<5){$('#mlist').innerHTML=`<p>I numeri contano le venue della zona e cambiano con lo zoom: nazione, poi città, poi singole venue. Tocca un numero per avvicinarti.</p>`;return}
  const b=LM.getBounds(),vs=venues.filter(v=>{const p=vLL(v);return p&&b.contains(p)}).sort((a,c)=>(a.city+a.name).localeCompare(c.city+c.name,'it'));
  $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
 function drawScope(){$('#mscope').innerHTML=`<span class="mt">Mappa</span>${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}`}
@@ -817,7 +826,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v27</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v28</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
