@@ -240,7 +240,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 .dcard{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px 18px}.dcard h3{margin:2px 0 2px;font-size:22px}.dk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}.dd{margin:4px 0 0;color:var(--mute)}
 .dl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
 .dlist{display:grid;margin-top:8px}.dlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.dlist button:last-child{border-bottom:0}.dlist span{display:grid}.dlist small{color:var(--mute);font-size:13px}.dlist i{font-style:normal;font-size:24px;color:var(--mute)}
-.tsel{width:100%;min-height:44px;margin-top:10px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.dtours{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dtours button{min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:14px;cursor:pointer}.dtours b{color:var(--red);margin-left:4px}
+.nsw{display:grid;gap:8px}.nsl{font-weight:600}.nsl span{display:block;font-weight:400;color:var(--mute);font-size:13px}.nsc{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}.nsc summary{padding:12px 0;font-weight:600;cursor:pointer}.nsc textarea{width:100%;margin-bottom:12px;min-height:80px}.nsn{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;text-align:center;margin-left:6px}.tsel{width:100%;min-height:44px;margin-top:10px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.dtours{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dtours button{min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:14px;cursor:pointer}.dtours b{color:var(--red);margin-left:4px}
 .ptitle{font-size:28px;margin:18px 0 4px}.pday{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin:22px 0 6px}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.prow span{display:grid}.prow small{color:var(--mute);font-size:13px}.prow i{font-style:normal;font-size:24px;color:var(--mute)}
 .trow{display:flex;align-items:center;gap:8px}.trow .prow{flex:1}.tdate{min-height:40px;max-width:150px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
@@ -335,7 +335,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
   </div>
   <label>Indirizzo<input name="address"></label>
   <label>Date / eventi (uno per riga)<textarea name="visits" placeholder="Mar 2019 · tour X"></textarea></label>
-  <label>Note tecniche<span style="font-weight:400;color:var(--mute);font-size:13px">Una riga per informazione. Per creare una sezione scrivi una riga che inizia con ## (es. ## 🔦 Follow spot).</span><textarea name="notes" style="min-height:220px"></textarea></label>
+  <div class="nsw"><div class="nsl">Note tecniche<span>Scrivi nella categoria giusta, una riga per informazione. Quello che non rientra va in "Altro".</span></div><div id="nsec"></div><textarea name="notes" hidden></textarea></div>
   <label>Palco e tecnica<textarea name="tech"></textarea></label>
   <label>Carico / scarico e parcheggio<textarea name="load"></textarea></label>
   <label>Backstage e hospitality<textarea name="backstage"></textarea></label>
@@ -618,13 +618,21 @@ $('#lbdel').onclick=async()=>{const b=$('#lbdel');if(b.dataset.s!=='1'){b.datase
  try{await delPhoto(p);lbList=lbList.filter(x=>x!==p);if(!lbList.length)$('#lb').close();else{lbI=lbI%lbList.length;showLb()}toast('Foto eliminata');render()}catch(e){toast('Errore: '+(e.message||e))}};
 async function delPhoto(p){const {error}=await sb.from('photos').delete().eq('id',p.id);if(error)throw error;await sb.storage.from('photos').remove([p.path,p.thumb_path].filter(Boolean));photosAll=photosAll.filter(x=>x.id!==p.id)}
 
+const NCATS=['🚚 Carico, scarico e parcheggio','🏗️ Rigging, quote e passerella','🔦 Follow spot','🔌 Multicore, ritorni e corrente','🎛️ FOH e sala','🛗 Accessi, ascensori e livelli','📦 Storage e backstage','👥 Persone del posto','📝 Generale','📌 Altro'];
+function splitNotes(n){const o={};n=String(n||'').replace(/\r/g,'');const parts=n.split(/^## /m);const extra=[];if(parts[0].trim())o['📝 Generale']=parts[0].trim();
+ for(const p of parts.slice(1)){const i=p.indexOf('\n');const t=(i<0?p:p.slice(0,i)).trim(),b=(i<0?'':p.slice(i+1)).trim();if(!b)continue;if(t!=='📌 Altro'&&NCATS.includes(t))o[t]=(o[t]?o[t]+'\n':'')+b;else extra.push(t==='📌 Altro'?b:'## '+t+'\n'+b)}
+ if(extra.length)o['📌 Altro']=extra.join('\n');return o}
+function drawNsec(n){const o=splitNotes(n);$('#nsec').innerHTML=NCATS.map(t=>{const x=o[t]||'';const k=x.split('\n').filter(l=>l.trim()&&!/^## /.test(l)).length;return `<details class="nsc"${x?' open':''}><summary>${esc(t)}${k?` <span class="nsn">${k}</span>`:''}</summary><textarea data-h="${esc(t)}" rows="${Math.min(10,Math.max(3,x.split('\n').length+1))}" placeholder="Scrivi qui…">${esc(x)}</textarea></details>`}).join('')}
+function joinNotes(){const out=[];for(const a of $('#nsec').querySelectorAll('textarea[data-h]')){const t=a.dataset.h,x=a.value.replace(/\r/g,'').trim();if(!x)continue;
+ if(t!=='📌 Altro'){out.push('## '+t+'\n'+x);continue}const q=x.split(/^(?=## )/m);if(q[0].trim()&&!/^## /.test(q[0]))out.push('## 📌 Altro\n'+q.shift().trim());for(const r of q)if(r.trim())out.push(r.trim())}
+ return out.join('\n\n')}
 const F=$('#f');
 const fields=['name','type','city','country','capacity','address','tech','load','backstage','contacts','notes'];
 function openForm(id){
  editing=id||null;const v=venues.find(x=>x.id===id)||{city:cur||'',country:(cities().find(c=>c.city===cur)||{}).country||''};
  $('#ftitle').textContent=id?'Modifica venue':'Nuova venue';
  for(const k of fields)F.elements[k].value=v[k]||'';
- F.elements.visits.value=(v.visits||[]).join('\n');
+ F.elements.visits.value=(v.visits||[]).join('\n');drawNsec(v.notes);
  photos=id?allPh(v).slice():[];pend.forEach(x=>URL.revokeObjectURL(x.u));pend=[];drawPh();$('#fmsg').textContent='';$('#del').hidden=!id;$('#drop').hidden=!canEdit;
  $('#dlg').showModal();
 }
@@ -671,7 +679,7 @@ dr.addEventListener('drop',e=>{e.preventDefault();dr.classList.remove('on');addP
 F.addEventListener('submit',async e=>{
  e.preventDefault();
  const old=venues.find(x=>x.id===editing)||{};const {id:_o,...d}=old;
- for(const k of fields)d[k]=F.elements[k].value.trim();
+ F.elements.notes.value=joinNotes();for(const k of fields)d[k]=F.elements[k].value.trim();
  d.visits=F.elements.visits.value.split('\n').map(s=>s.trim()).filter(Boolean);
  d.updatedAt=Date.now();d.sample=false;
  const id=editing||(slug(d.city+'-'+d.name)||'v')+'-'+Date.now().toString(36);
@@ -964,7 +972,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v38</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v39</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
