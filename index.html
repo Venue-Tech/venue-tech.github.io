@@ -59,10 +59,10 @@ main{padding:28px 0 64px}
 .note{font-size:13px;color:var(--mute);margin:0 0 18px}
 .venues{display:grid;gap:28px}
 .venue{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
-.gal{position:relative;background:#0b0a0d;min-height:280px}
-.strip{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
+.gal{position:relative;background:#0b0a0d;min-height:280px;aspect-ratio:4/3;overflow:hidden}
+.strip{position:absolute;inset:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
-.strip figure{flex:0 0 100%;margin:0;scroll-snap-align:start;aspect-ratio:4/3;position:relative}
+.strip figure{flex:0 0 100%;width:100%;min-width:100%;max-width:100%;height:100%;margin:0;scroll-snap-align:start;scroll-snap-stop:always;position:relative}
 .strip img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 .empty{display:grid;place-items:center;height:100%;min-height:280px;color:#a9a3b0;text-align:center;padding:24px;background:repeating-linear-gradient(135deg,#17151b 0 14px,#1d1a22 14px 28px)}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
@@ -653,7 +653,7 @@ $('.brand').style.cursor='pointer';$('.brand').addEventListener('click',goHome);
 
 $('#list').addEventListener('click',e=>{
  const s=e.target.closest('[data-s]');
- if(s){const st=s.parentElement.querySelector('.strip');st.scrollBy({left:st.clientWidth*+s.dataset.s,behavior:'smooth'});return}
+ if(s){const st=s.parentElement.querySelector('.strip');const f=st.querySelectorAll('figure');if(!f.length)return;const i=Math.max(0,Math.min(f.length-1,Math.round(st.scrollLeft/Math.max(1,st.clientWidth))));const j=(i+ +s.dataset.s+f.length)%f.length;st.scrollTo({left:j*st.clientWidth,behavior:Math.abs(j-i)>1?'auto':'smooth'});return}
  const t=e.target.closest('[data-t]');
  if(t){const st=document.querySelector(`.strip[data-id="${CSS.escape(t.dataset.id)}"]`);st.scrollTo({left:st.clientWidth*+t.dataset.t,behavior:'smooth'});return}
  const im=e.target.closest('img[data-v]');
@@ -1092,8 +1092,9 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=54;
+const APPV=55;
 const NEWS=[
+ [55,['Galleria foto: dopo l\'ultima foto la freccia torna alla prima, niente più schermo nero']],
  [54,['Tutti i tour compaiono nel menu della home, anche quelli nuovi']],
  [53,['Foto scattate dall\'app: non si perdono più se ne fai diverse di seguito, e puoi salvarle anche nel rullino del telefono','Contatore delle foto corretto (non va più oltre il numero di foto)']],
  [50,['💬 Nuovo riquadro Feedback in home per mandare idee e segnalazioni','🗓️ In ogni venue c\'è la data in cui è stata inserita']],
@@ -1122,7 +1123,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v54</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v55</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
