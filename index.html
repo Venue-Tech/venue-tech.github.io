@@ -368,6 +368,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
  <button type="button" class="btn" id="minv" hidden></button>
  <p style="margin:0;color:var(--mute);font-size:14px">L'invito si apre nella tua app di posta, con il link del sito e la tua nota: controlla e premi Invia. Il tecnico entra con la sua email e il codice che riceve.</p>
  <div class="dcard" style="display:grid;gap:8px"><b>📣 Riepilogo novità per i tecnici</b><span id="nmi" style="color:var(--mute);font-size:14px"></span><button type="button" class="btn ghost" id="nmail">Prepara la mail riepilogo</button></div>
+ <div class="dcard" style="display:grid;gap:8px"><b>💾 Copia di sicurezza</b><span style="color:var(--mute);font-size:14px">Scarica sul telefono o sul PC un file con tutte le venue, le note, le date e l'elenco delle foto e dei tecnici (le foto restano su Supabase). Fallo ogni tanto.</span><button type="button" class="btn ghost" id="bkp">Scarica copia (.json)</button></div>
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
@@ -922,6 +923,8 @@ const itDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('it-IT',{day:'numer
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
 function newsSince(){let v=0;try{v=+localStorage.getItem('venue-mail-ver')||0}catch(e){}return [v,NEWS.filter(([n])=>n>(v||35)).reverse()]}
 function newsInfo(){const [v,L]=newsSince();const n=L.reduce((a,[,x])=>a+x.length,0);$('#nmi').textContent=n?`${n} novità ${v?'dall\'ultima mail':'da ieri sera'}: la mail si apre nella tua app di posta, con tutti i tecnici in Ccn.`:'Nessuna novità dall\'ultima mail.';$('#nmail').disabled=!n}
+$('#bkp').onclick=async()=>{try{const [a,b,c,d]=await Promise.all([sb.from('venues').select('*'),sb.from('photos').select('*'),sb.from('members').select('*'),sb.from('docs').select('*')]);for(const r of [a,b,c])if(r.error)throw r.error;
+ const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),venues:a.data,photos:b.data,members:c.data,docs:d.data||[]},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='venue-backup-'+today()+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Copia scaricata')}catch(e){toast('Errore: '+(e.message||e))}};
 $('#nmail').onclick=()=>{const [,L]=newsSince();if(!L.length)return;const to=members.filter(m=>m.email!==me.email).map(m=>m.email);
  const body=`Ciao a tutti,
 
@@ -1087,7 +1090,7 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=50;
+const APPV=51;
 const NEWS=[
  [50,['💬 Nuovo riquadro Feedback in home per mandare idee e segnalazioni','🗓️ In ogni venue c\'è la data in cui è stata inserita']],
  [49,['Il tipo di venue si sceglie da un menu (teatro, palazzetto/arena, stadio, club, all\'aperto, fiera)']],
@@ -1115,7 +1118,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v50</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v51</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
