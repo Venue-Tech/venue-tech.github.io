@@ -365,6 +365,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
  <div class="madd"><input id="mnew" type="email" inputmode="email" autocomplete="email" placeholder="Email del tecnico" aria-label="Email del tecnico"><button type="button" class="btn ghost" id="mpick" hidden>📇 Dai contatti</button><input id="mlab" placeholder="Nome (facoltativo)" aria-label="Nome"><select id="mrole" aria-label="Ruolo"><option value="vista">Solo visione</option><option value="foto">Solo foto</option><option value="edit">Modifica</option><option value="admin">Amministratore</option></select><label class="mexp">Accesso fino al <input id="mexp" type="date" aria-label="Accesso fino al (facoltativo)"><small>vuoto = senza scadenza</small></label><textarea id="mnote" rows="3" placeholder="Nota per il tecnico (facoltativa): arriva insieme all'invito" aria-label="Nota per il tecnico"></textarea><button type="button" class="btn" id="madd">Aggiungi e invita</button></div>
  <button type="button" class="btn" id="minv" hidden></button>
  <p style="margin:0;color:var(--mute);font-size:14px">L'invito si apre nella tua app di posta, con il link del sito e la tua nota: controlla e premi Invia. Il tecnico entra con la sua email e il codice che riceve.</p>
+ <div class="dcard" style="display:grid;gap:8px"><b>📣 Riepilogo novità per i tecnici</b><span id="nmi" style="color:var(--mute);font-size:14px"></span><button type="button" class="btn ghost" id="nmail">Prepara la mail riepilogo</button></div>
  <div id="memlist" style="display:grid;gap:10px"></div>
  <div class="foot"><button type="button" class="btn ghost" id="shcopy">Copia link del sito</button><button class="btn ghost">Chiudi</button></div>
 </form></dialog>
@@ -890,9 +891,23 @@ const RL={vista:'Solo visione',foto:'Solo foto',edit:'Modifica',admin:'Amministr
 $('#shr').onclick=async()=>{await loadMembers();$('#shd').showModal();localStorage.setItem('venueSeenMark',seenMark=Date.now());$('#shrb').hidden=true};
 if('contacts' in navigator&&'ContactsManager' in window){$('#mpick').hidden=false;$('#mpick').onclick=async()=>{try{const [c]=await navigator.contacts.select(['name','email'],{multiple:false});if(!c)return;const em=(c.email||[])[0];if(!em){toast('Questo contatto non ha email');return}$('#mnew').value=em;if(!$('#mlab').value&&c.name&&c.name[0])$('#mlab').value=c.name[0]}catch(e){toast('Contatti non disponibili')}}}
 $('#shcopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiato')}catch(e){toast(SITE)}};
-async function loadMembers(){const {data,error}=await sb.from('members').select('*').order('added_at');if(error){toast('Errore: '+error.message);return}members=data;renderMembers()}
+async function loadMembers(){const {data,error}=await sb.from('members').select('*').order('added_at');if(error){toast('Errore: '+error.message);return}members=data;renderMembers();newsInfo()}
 const itDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+function newsSince(){let v=0;try{v=+localStorage.getItem('venue-mail-ver')||0}catch(e){}return [v,NEWS.filter(([n])=>n>(v||35)).reverse()]}
+function newsInfo(){const [v,L]=newsSince();const n=L.reduce((a,[,x])=>a+x.length,0);$('#nmi').textContent=n?`${n} novità ${v?'dall\'ultima mail':'da ieri sera'}: la mail si apre nella tua app di posta, con tutti i tecnici in Ccn.`:'Nessuna novità dall\'ultima mail.';$('#nmail').disabled=!n}
+$('#nmail').onclick=()=>{const [,L]=newsSince();if(!L.length)return;const to=members.filter(m=>m.email!==me.email).map(m=>m.email);
+ const body=`Ciao a tutti,
+
+nell'archivio venue ci sono alcune novità:
+
+${L.flatMap(([,a])=>a.map(x=>'• '+x)).join('\n')}
+
+Per vederle apri l'app (${SITE}); se non le vedi, chiudila del tutto e riaprila.
+
+Le informazioni sono riservate: non condividerle fuori dal gruppo.
+`;
+ try{localStorage.setItem('venue-mail-ver',String(APPV))}catch(e){}location.href='mailto:?bcc='+encodeURIComponent(to.join(','))+'&subject='+encodeURIComponent('Novità archivio venue')+'&body='+encodeURIComponent(body);setTimeout(newsInfo,500)};
 function inviteMail(email,label,exp){
  const nota=$('#mnote').value.trim();const nome=label?(' '+label.split(' ')[0]):'';
  const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(exp?`\nIl tuo accesso è valido fino al ${itDate(exp)} compreso.\n`:'')+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
@@ -1046,9 +1061,8 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=45;
+const APPV=46;
 const NEWS=[
- [45,['Quando esce una nuova versione, all\'apertura compare questo riepilogo delle novità']],
  [44,['Città e paesi: l\'autocompletamento cerca in tutto il mondo, non solo tra le venue già inserite']],
  [43,['Face ID viene chiesto solo quando apri l\'app, non quando ci torni da un\'altra app']],
  [42,['Nuova venue: suggerimenti per città e paese, tasto "📍 Sono qui" per l\'indirizzo, ogni tour con la sua data, tag sulle foto quando le aggiungi o le scatti']],
@@ -1071,14 +1085,14 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v45</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v46</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
   $('#theme').onclick=()=>{setTheme(NX[getTheme()]);lab();toast('Tema: '+TH[getTheme()][1])}}
  applyRole();bioInit();loadMe().finally(()=>sb.rpc('touch_me').then(()=>{},()=>{}));if(isAdmin)checkNew();
  try{const [cd]=await pre;canDocs=!!(cd&&cd.data);await loadDocs()}catch(e){$('#city').textContent='Errore di caricamento';return}
- render();signAll().then(()=>render()).catch(()=>{});showNews();
+ render();signAll().then(()=>render()).catch(()=>{});
 }
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){started=false;gate(true);return}if(s)setTimeout(()=>start(s),0)});
 sb.auth.getSession().then(({data})=>start(data.session));
