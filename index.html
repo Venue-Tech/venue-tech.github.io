@@ -268,6 +268,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 <body>
 <div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID</button><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
 <dialog id="tagd"><form method="dialog" style="padding:20px;display:grid;gap:10px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Categoria della foto</h2><div id="tagl" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><button class="btn ghost">Annulla</button></form></dialog>
+<dialog id="newsd"><form method="dialog" style="padding:22px;display:grid;gap:12px;max-width:440px;max-height:80vh;overflow:auto"><h2 style="font-size:22px;margin:0">🎉 Novità nell'app</h2><div id="newsl"></div><button class="btn">Ho capito</button></form></dialog>
 <dialog id="navd"><form method="dialog" style="padding:20px;display:grid;gap:12px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Indicazioni per <span id="navt"></span></h2><div id="navl" style="display:grid;gap:10px"></div><button class="btn ghost">Annulla</button></form></dialog>
 <dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app ti chiede Face ID (non se torni da un'altra app entro 30 minuti) (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
 <section id="gate">
@@ -1045,6 +1046,24 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
+const APPV=45;
+const NEWS=[
+ [45,['Quando esce una nuova versione, all\'apertura compare questo riepilogo delle novità']],
+ [44,['Città e paesi: l\'autocompletamento cerca in tutto il mondo, non solo tra le venue già inserite']],
+ [43,['Face ID viene chiesto solo quando apri l\'app, non quando ci torni da un\'altra app']],
+ [42,['Nuova venue: suggerimenti per città e paese, tasto "📍 Sono qui" per l\'indirizzo, ogni tour con la sua data, tag sulle foto quando le aggiungi o le scatti']],
+ [41,['L\'app si apre più velocemente']],
+ [40,['🎙️ Note vocali nella scheda di ogni venue']],
+ [39,['Le note si scrivono direttamente divise per categoria, più la voce "Altro"']],
+ [38,['Tasto ⌂ per tornare alla home da qualsiasi pagina']],
+ [37,['I tour sono in un menu a tendina']],
+ [36,['📅 Ogni tour ha il suo calendario con le date e le venue fatte','🔔 Gli aggiornamenti delle venue hanno una pagina a parte']]];
+function showNews(){let seen=0;try{seen=+localStorage.getItem('venue-seen-ver')||0}catch(e){}
+ const mark=()=>{try{localStorage.setItem('venue-seen-ver',String(APPV))}catch(e){}};
+ if(!seen){let old=false;try{old=['venue-bg','venue-theme','venue-bio','venue-solo','venue-level'].some(k=>localStorage.getItem(k)!==null)}catch(e){}if(!old){mark();return}seen=40}if(seen>=APPV)return;
+ const L=NEWS.filter(([v])=>v>seen).slice(0,6);if(!L.length){mark();return}
+ $('#newsl').innerHTML=`<ul class="dl" style="margin:0">${L.flatMap(([v,a])=>a.map(x=>`<li>${esc(x)}</li>`)).join('')}</ul><p class="dd" style="margin:8px 0 0">Versione ${APPV}</p>`;
+ $('#newsd').addEventListener('close',mark,{once:true});setTimeout(()=>{if(!document.documentElement.classList.contains('locked'))$('#newsd').showModal();else{const t=setInterval(()=>{if(!document.documentElement.classList.contains('locked')){clearInterval(t);$('#newsd').showModal()}},700)}},900)}
 async function start(session){
  if(!session){gate(true);return}
  if(started)return;started=true;me=session.user;
@@ -1052,14 +1071,14 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v44</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v45</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
   $('#theme').onclick=()=>{setTheme(NX[getTheme()]);lab();toast('Tema: '+TH[getTheme()][1])}}
  applyRole();bioInit();loadMe().finally(()=>sb.rpc('touch_me').then(()=>{},()=>{}));if(isAdmin)checkNew();
  try{const [cd]=await pre;canDocs=!!(cd&&cd.data);await loadDocs()}catch(e){$('#city').textContent='Errore di caricamento';return}
- render();signAll().then(()=>render()).catch(()=>{});
+ render();signAll().then(()=>render()).catch(()=>{});showNews();
 }
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){started=false;gate(true);return}if(s)setTimeout(()=>start(s),0)});
 sb.auth.getSession().then(({data})=>start(data.session));
