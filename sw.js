@@ -1,5 +1,5 @@
 // Solo la "carcassa" della pagina e le librerie pubbliche, mai i dati: venue e foto arrivano sempre da Supabase dopo l'accesso.
-const C='venue-shell-v43',LIB='venue-lib-v1',SHELL=['./','index.html','world.json','manifest.json','icon-192.png'];
+const C='venue-shell-v44',LIB='venue-lib-v1',SHELL=['./','index.html','world.json','manifest.json','icon-192.png'];
 const LIBHOST=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==LIB).map(k=>caches.delete(k)))));self.clients.claim()});

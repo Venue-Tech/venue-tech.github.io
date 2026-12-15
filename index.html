@@ -670,16 +670,28 @@ function trRow(t,d){return `<div class="tr"><input class="trn" list="tlist" plac
 $('#tradd').onclick=()=>{$('#trs').insertAdjacentHTML('beforeend',trRow('',''));$('#trs').lastElementChild.querySelector('.trn').focus()};
 $('#trs').addEventListener('click',e=>{const x=e.target.closest('.trx');if(x){const r=x.closest('.tr');if($('#trs').children.length>1)r.remove();else{r.querySelector('.trn').value='';r.querySelector('.trd').value=''}}});
 const PAESI=['Italia','Francia','Germania','Spagna','Portogallo','Svizzera','Austria','Belgio','Paesi Bassi','Lussemburgo','Regno Unito','Irlanda','Danimarca','Svezia','Norvegia','Finlandia','Islanda','Polonia','Repubblica Ceca','Slovacchia','Ungheria','Slovenia','Croazia','Serbia','Bosnia ed Erzegovina','Montenegro','Albania','Macedonia del Nord','Grecia','Bulgaria','Romania','Moldavia','Ucraina','Lituania','Lettonia','Estonia','Malta','Cipro','Turchia','Monaco','San Marino','Stati Uniti','Canada','Messico','Brasile','Argentina','Cile','Perù','Colombia','Costa Rica','Venezuela','Ecuador','Panama','Emirati Arabi Uniti','Qatar','Arabia Saudita','Israele','Giappone','Australia','Sudafrica'];
+let ACC=null;function allCountries(){if(ACC)return ACC;ACC=[];try{const dn=new Intl.DisplayNames(['it'],{type:'region'});const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(const a of A)for(const b of A){const c=a+b;let n;try{n=dn.of(c)}catch(e){continue}if(n&&n!==c&&!/sconosciut|^[A-Z]{2}$/i.test(n))ACC.push(n)}}catch(e){}ACC=[...new Set(ACC)];return ACC}
+let acT=null,acAb=null;
+async function acRemote(inp){const q=inp.value.trim();const box=inp.parentNode.querySelector('.acl');if(q.length<2)return;
+ if(acAb)acAb.abort();acAb=new AbortController();
+ try{const r=await fetch('https://photon.komoot.io/api/?limit=8&layer=city&q='+encodeURIComponent(q),{signal:acAb.signal});const j=await r.json();if(inp.value.trim()!==q)return;
+  const have=new Set([...box.querySelectorAll('[data-acv]')].map(b=>norm(b.dataset.acv)));const seen=new Set();
+  const L=(j.features||[]).map(f=>f.properties||{}).filter(p=>p.osm_key==='place'&&/^(city|town|village|municipality|locality)$/.test(p.osm_value||p.type||'')||p.type==='city').filter(p=>{const k=norm(p.name)+'|'+norm(p.country);if(seen.has(k)||have.has(norm(p.name)))return false;seen.add(k);return true}).slice(0,6);
+  if(!L.length)return;
+  box.insertAdjacentHTML('beforeend',L.map(p=>`<button type="button" data-acr="${esc((p.osm_type||'N')+p.osm_id)}" data-acn="${esc(p.name)}" data-acc="${esc(p.country||'')}">${esc(p.name)}<small>🌍 ${esc([p.state,p.country].filter(Boolean).join(', '))}</small></button>`).join(''));box.hidden=false}catch(e){}}
+async function acPickRemote(b){const inp=F.elements.city;inp.value=b.dataset.acn;if(!F.elements.country.value.trim()&&b.dataset.acc)F.elements.country.value=b.dataset.acc;
+ try{const r=await fetch('https://nominatim.openstreetmap.org/lookup?format=jsonv2&accept-language=it&osm_ids='+encodeURIComponent(b.dataset.acr));const j=await r.json();const x=j&&j[0];if(!x)return;const a=x.address||{};
+  const nm=a.city||a.town||a.village||a.municipality||x.name;if(nm&&inp.value===b.dataset.acn)inp.value=nm;if(a.country&&(!F.elements.country.value.trim()||F.elements.country.value===b.dataset.acc))F.elements.country.value=a.country}catch(e){}}
 function acList(kind,q){q=norm(q).trim();
  if(kind==='city'){const m=new Map();for(const v of venues)if(v.city&&!m.has(v.city))m.set(v.city,v.country||'');return [...m].filter(([c])=>!q||norm(c).includes(q)).sort((a,b)=>(norm(a[0]).startsWith(q)?0:1)-(norm(b[0]).startsWith(q)?0:1)||a[0].localeCompare(b[0])).slice(0,8)}
- const S=[...new Set([...venues.map(v=>v.country).filter(Boolean),...PAESI])];return S.filter(c=>!q||norm(c).includes(q)).sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)||a.localeCompare(b)).slice(0,8).map(c=>[c,''])}
-function acShow(inp){const box=inp.parentNode.querySelector('.acl');const L=acList(inp.dataset.ac,inp.value);if(!L.length||(L.length===1&&L[0][0]===inp.value)){box.hidden=true;return}
+ const S=[...new Set([...venues.map(v=>v.country).filter(Boolean),...PAESI,...allCountries()])];return S.filter(c=>!q||norm(c).includes(q)).sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)||a.localeCompare(b)).slice(0,8).map(c=>[c,''])}
+function acShow(inp){const box=inp.parentNode.querySelector('.acl');const L=acList(inp.dataset.ac,inp.value);if(!L.length||(L.length===1&&L[0][0]===inp.value)){box.innerHTML='';box.hidden=true;return}
  box.innerHTML=L.map(([c,p])=>`<button type="button" data-acv="${esc(c)}" data-acp="${esc(p)}">${esc(c)}${p?`<small>${esc(p)}</small>`:''}</button>`).join('');box.hidden=false}
-F.addEventListener('input',e=>{const i=e.target.closest('[data-ac]');if(i)acShow(i)});
+F.addEventListener('input',e=>{const i=e.target.closest('[data-ac]');if(!i)return;acShow(i);if(i.dataset.ac==='city'){clearTimeout(acT);acT=setTimeout(()=>acRemote(i),350)}});
 F.addEventListener('focusin',e=>{const i=e.target.closest('[data-ac]');if(i)acShow(i)});
 F.addEventListener('focusout',e=>{const i=e.target.closest('[data-ac]');if(i)setTimeout(()=>{i.parentNode.querySelector('.acl').hidden=true},200)});
 F.addEventListener('mousedown',e=>{if(e.target.closest('.acl'))e.preventDefault()});
-F.addEventListener('click',e=>{const b=e.target.closest('[data-acv]');if(!b)return;e.preventDefault();const box=b.closest('.acl'),inp=box.parentNode.querySelector('input');inp.value=b.dataset.acv;box.hidden=true;
+F.addEventListener('click',e=>{const rb=e.target.closest('[data-acr]');if(rb){e.preventDefault();rb.closest('.acl').hidden=true;acPickRemote(rb);return}const b=e.target.closest('[data-acv]');if(!b)return;e.preventDefault();const box=b.closest('.acl'),inp=box.parentNode.querySelector('input');inp.value=b.dataset.acv;box.hidden=true;
  if(inp.dataset.ac==='city'&&b.dataset.acp&&!F.elements.country.value.trim())F.elements.country.value=b.dataset.acp});
 $('#here').onclick=()=>{const m=$('#herem');if(!navigator.geolocation){m.textContent='Posizione non disponibile su questo telefono';return}
  m.textContent='Cerco la posizione…';$('#here').disabled=true;
@@ -1040,7 +1052,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v43</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v44</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
