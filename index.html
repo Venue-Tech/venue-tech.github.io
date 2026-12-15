@@ -440,7 +440,7 @@ document.addEventListener('click',async e=>{
  const r=e.target.closest('[data-vr]');if(r){if(REC){REC.mr.stop();return}recStart(r,r.dataset.vr);return}
  const p=e.target.closest('[data-vp]');if(p){const v=venues.find(x=>x.id===p.dataset.vp);const x=v&&(v.voice||[])[+p.dataset.vi];if(!x)return;
   if(VP===p&&!VA.paused){VA.pause();p.textContent='▶';return}document.querySelectorAll('.vplay').forEach(b=>b.textContent='▶');
-  const {data,error}=await sb.storage.from('photos').createSignedUrl(x.path,3600);if(error||!data){toast('Audio non disponibile');return}
+  const {data,error}=await sb.storage.from('photos').createSignedUrl(x.path,1800);if(error||!data){toast('Audio non disponibile');return}
   VA.src=data.signedUrl;VP=p;p.textContent='⏸';VA.onended=()=>{p.textContent='▶'};try{await VA.play()}catch(err){p.textContent='▶';toast('Non riesco a riprodurre questo audio')}return}
  const d=e.target.closest('[data-vd]');if(d&&canEdit){if(d.dataset.s!=='1'){d.dataset.s='1';d.textContent='Sicuro?';setTimeout(()=>{d.dataset.s='';d.textContent='🗑'},4000);return}
   const v=venues.find(x=>x.id===d.dataset.vd);const L=[...(v.voice||[])];const x=L.splice(+d.dataset.vi,1)[0];
@@ -993,11 +993,11 @@ async function signAll(force){
  if(force)for(const k in URLS)delete URLS[k];
  const need=[];for(const p of photosAll)for(const k of [p.path,p.thumb_path])if(k&&!URLS[k])need.push(k);
  const ch=[];for(let i=0;i<need.length;i+=300)ch.push(need.slice(i,i+300));
- await Promise.all(ch.map(async c=>{const {data}=await sb.storage.from('photos').createSignedUrls(c,60*60*2);(data||[]).forEach(d=>{if(d.signedUrl&&d.path)URLS[d.path]=d.signedUrl})}));
+ await Promise.all(ch.map(async c=>{const {data}=await sb.storage.from('photos').createSignedUrls(c,60*30);(data||[]).forEach(d=>{if(d.signedUrl&&d.path)URLS[d.path]=d.signedUrl})}));
  if(force||!signedAt)signedAt=Date.now();
 }
-setInterval(async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>80*60e3){await signAll(true);render()}},10*60e3);
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>80*60e3){await Promise.all([loadVenues(),loadPhotos()]).catch(()=>{});await signAll(true);render()}});
+setInterval(async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>22*60e3){await signAll(true);render()}},4*60e3);
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&me&&Date.now()-signedAt>22*60e3){await Promise.all([loadVenues(),loadPhotos()]).catch(()=>{});await signAll(true);render()}});
 
 const DK={pdp:'PDP',loadout:'Load out',altro:'Doc'};
 async function loadDocs(){if(!canDocs){docsAll=[];return}const {data,error}=await sb.from('docs').select('*');if(error)throw error;docsAll=data}
@@ -1090,7 +1090,7 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=51;
+const APPV=52;
 const NEWS=[
  [50,['💬 Nuovo riquadro Feedback in home per mandare idee e segnalazioni','🗓️ In ogni venue c\'è la data in cui è stata inserita']],
  [49,['Il tipo di venue si sceglie da un menu (teatro, palazzetto/arena, stadio, club, all\'aperto, fiera)']],
@@ -1118,7 +1118,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v51</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v52</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
