@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#131116">
 <script>(function(){var t='auto';try{t=localStorage.getItem('venue-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: light)');
 function ap(){var lt=t==='light'||(t==='auto'&&mq.matches);r.classList.toggle('lt',lt);if(t==='auto')r.removeAttribute('data-theme');else r.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=lt?'#f3f1f5':'#131116'}
-try{if(localStorage.getItem('venue-bio'))r.classList.add('locked')}catch(e){}
+try{if(localStorage.getItem('venue-bio')&&!(Date.now()-(+localStorage.getItem('venue-bg')||0)<30*60e3))r.classList.add('locked')}catch(e){}
 window.setTheme=function(x){t=x;try{localStorage.setItem('venue-theme',x)}catch(e){}ap()};window.getTheme=function(){return t};
 mq.addEventListener&&mq.addEventListener('change',ap);ap();document.addEventListener('DOMContentLoaded',ap)})()</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -269,7 +269,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 <div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID</button><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
 <dialog id="tagd"><form method="dialog" style="padding:20px;display:grid;gap:10px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Categoria della foto</h2><div id="tagl" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><button class="btn ghost">Annulla</button></form></dialog>
 <dialog id="navd"><form method="dialog" style="padding:20px;display:grid;gap:12px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Indicazioni per <span id="navt"></span></h2><div id="navl" style="display:grid;gap:10px"></div><button class="btn ghost">Annulla</button></form></dialog>
-<dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app, o ci torni dopo un minuto, ti chiede Face ID (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
+<dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app ti chiede Face ID (non se torni da un'altra app entro 30 minuti) (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
 <section id="gate">
  <div class="box">
   <div class="brand">LE MIE <b>VENUE</b></div>
@@ -1024,7 +1024,7 @@ async function unlock(auto){const b=bioGet();if(!b){document.documentElement.cla
  try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(b.id),transports:['internal']}],userVerification:'required',timeout:60000}});
   document.documentElement.classList.remove('locked');bioHidden=0}catch(e){if(auto!==true)$('#lkmsg').textContent='Non sbloccata. Riprova.'}}
 let bioHidden=0;
-document.addEventListener('visibilitychange',()=>{if(!bioGet()||!me)return;if(document.visibilityState==='hidden')bioHidden=Date.now();else if(bioHidden&&Date.now()-bioHidden>60e3){document.documentElement.classList.add('locked');unlock(true)}});
+const bgMark=()=>{try{localStorage.setItem('venue-bg',String(Date.now()))}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bgMark()});addEventListener('pagehide',bgMark);
 $('#lkgo').onclick=()=>unlock();
 $('#lkout').onclick=async()=>{localStorage.removeItem('venue-bio');document.documentElement.classList.remove('locked');await sb.auth.signOut();location.reload()};
 $('#bioyes').onclick=()=>{$('#bioask').close();bioOn()};$('#biono').onclick=()=>{localStorage.setItem('venue-bio-no','1');$('#bioask').close()};
@@ -1040,7 +1040,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v42</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v43</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
