@@ -578,7 +578,7 @@ function drawDash(){const box=$('#dash');if(!box||!me||cur||document.body.classL
  const last=myMem&&myMem.last_seen?`<li>🕑 Ultimo accesso precedente: ${fmtT(myMem.last_seen)}</li>`:'';
  const recent=venues.filter(v=>v._u||v.updatedAt).sort((a,b)=>String(b._u||new Date(b.updatedAt||0).toISOString()).localeCompare(String(a._u||new Date(a.updatedAt||0).toISOString()))).slice(0,5);
  const tours={};for(const v of venues)for(const t of (v.visits||[]))tours[t]=(tours[t]||0)+1;
- const tl=Object.entries(tours).sort((a,b)=>(b[0].match(/\d{4}/)||[0])[0]-(a[0].match(/\d{4}/)||[0])[0]||b[1]-a[1]).slice(0,8);
+ const tl=Object.entries(tours).sort((a,b)=>(b[0].match(/\d{4}/)||[0])[0]-(a[0].match(/\d{4}/)||[0])[0]||b[1]-a[1]);
  const untag=photosAll.filter(p=>!p.tag).length,nd=docsAll.length,wk=Date.now()-7*864e5,nUpd=updates().filter(u=>Date.parse(u.t)>wk).length;
  box.innerHTML=`<div class="dgrid">
   <div class="dcard"><div class="dk">Oggi</div><h3>Ciao ${esc(nome)} 👋</h3><p class="dd">${esc(oggi.charAt(0).toUpperCase()+oggi.slice(1))}</p><ul class="dl">
@@ -1092,8 +1092,9 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=53;
+const APPV=54;
 const NEWS=[
+ [54,['Tutti i tour compaiono nel menu della home, anche quelli nuovi']],
  [53,['Foto scattate dall\'app: non si perdono più se ne fai diverse di seguito, e puoi salvarle anche nel rullino del telefono','Contatore delle foto corretto (non va più oltre il numero di foto)']],
  [50,['💬 Nuovo riquadro Feedback in home per mandare idee e segnalazioni','🗓️ In ogni venue c\'è la data in cui è stata inserita']],
  [49,['Il tipo di venue si sceglie da un menu (teatro, palazzetto/arena, stadio, club, all\'aperto, fiera)']],
@@ -1121,7 +1122,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v53</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v54</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
