@@ -137,7 +137,7 @@ html.lt #backbar{color:#17151b;border-bottom-color:#e6e2ea}
 #backbar button{width:46px;height:46px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;font-size:24px;line-height:1;cursor:pointer}
 html.lt #backbar button{border-color:#d9d4de;background:#fff;color:#17151b}
 #bbt{font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.detail #backbar,body.page #backbar{display:flex}body.page header,body.page #mapbox,body.page #hero,body.page #list,body.page #sample{display:none!important}body.detail #pg{display:none!important}body.page #dash{display:none!important}body.detail header,body.detail #mapbox{display:none!important}
+body.detail #backbar,body.page #backbar{display:flex}body.page:not(.detail) header,body.page:not(.detail) #mapbox,body.page:not(.detail) #hero,body.page:not(.detail) #list,body.page:not(.detail) #sample{display:none!important}body.detail #pg{display:none!important}body.page #dash{display:none!important}body.detail header,body.detail #mapbox{display:none!important}
 .modes .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 #mapbox{background:var(--band);padding:0 0 20px}
 html.mapfull,html.mapfull body{overflow:hidden}
@@ -240,7 +240,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 .dcard{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px 18px}.dcard h3{margin:2px 0 2px;font-size:22px}.dk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}.dd{margin:4px 0 0;color:var(--mute)}
 .dl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
 .dlist{display:grid;margin-top:8px}.dlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.dlist button:last-child{border-bottom:0}.dlist span{display:grid}.dlist small{color:var(--mute);font-size:13px}.dlist i{font-style:normal;font-size:24px;color:var(--mute)}
-.dtours{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dtours button{min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:14px;cursor:pointer}.dtours b{color:var(--red);margin-left:4px}
+.tsel{width:100%;min-height:44px;margin-top:10px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}.dtours{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dtours button{min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:14px;cursor:pointer}.dtours b{color:var(--red);margin-left:4px}
 .ptitle{font-size:28px;margin:18px 0 4px}.pday{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin:22px 0 6px}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.prow span{display:grid}.prow small{color:var(--mute);font-size:13px}.prow i{font-style:normal;font-size:24px;color:var(--mute)}
 .trow{display:flex;align-items:center;gap:8px}.trow .prow{flex:1}.tdate{min-height:40px;max-width:150px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
@@ -500,6 +500,8 @@ function drawPage(kind,arg){pgCur=[kind,arg];$('#bbt').textContent=kind==='upd'?
    return `<div class="calm"><h3>${first.toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</h3><div class="calw">${['L','M','M','G','V','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="calg">${c}</div></div>`}).join('');
   const rows=vs.map(v=>{const d=dOf(v);return `<div class="trow"><button type="button" class="prow" data-dv="${esc(v.id)}"><span><b>${esc(v.name)}</b><small>${esc(v.city||'')}${v.country?' · '+esc(v.country):''}${d?' · '+new Date(d+'T12:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}):''}</small></span><i>›</i></button>${canEdit?`<input type="date" class="tdate" data-tv="${esc(v.id)}" value="${esc(d)}" aria-label="Data a ${esc(v.city||'')}">`:''}</div>`}).join('');
   $('#pg').innerHTML=`<h2 class="ptitle">📅 ${esc(t)}</h2><p class="dd">${vs.length} venue${ds.length<vs.length?` · ${vs.length-ds.length} senza data${canEdit?' (inseriscila con il calendarietto accanto)':''}`:''}</p>${cal?`<div class="cals">${cal}</div>`:''}<h3 class="pday">Venue fatte</h3>${rows}`}}
+function tourGroups(tl){const g={};for(const [t,n] of tl){const m=t.match(/^([^\d(]+?)\s+\d/);const a=m?m[1].trim():'Altri';(g[a]=g[a]||[]).push([t,n])}for(const k of Object.keys(g))if(k!=='Altri'&&g[k].length<2){(g.Altri=g.Altri||[]).push(...g[k]);delete g[k]}const ks=Object.keys(g).sort((a,b)=>a==='Altri'?1:b==='Altri'?-1:a.localeCompare(b));return ks.map(k=>`<optgroup label="${esc(k)}">${g[k].sort((x,y)=>y[0].localeCompare(x[0])).map(([t,n])=>`<option value="${esc(t)}">${esc(t)} · ${n} venue</option>`).join('')}</optgroup>`).join('')}
+document.addEventListener('change',e=>{if(e.target.id==='tourSel'&&e.target.value){const v=e.target.value;e.target.value='';openPage('tour',v)}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tour]');if(t){openPage('tour',t.dataset.tour);return}const u=e.target.closest('[data-pgo]');if(u)openPage(u.dataset.pgo)});
 document.addEventListener('change',async e=>{const i=e.target.closest('.tdate');if(!i||!canEdit)return;const v=venues.find(x=>x.id===i.dataset.tv);if(!v)return;const t=pgCur&&pgCur[1];
  const dates={...(v.dates||{})};if(i.value)dates[t]=i.value;else delete dates[t];const {id,_u,...d}=v;d.dates=dates;
@@ -520,7 +522,7 @@ function drawDash(){const box=$('#dash');if(!box||!me||cur||document.body.classL
   <div class="dcard"><div class="dk">Oggi</div><h3>Ciao ${esc(nome)} 👋</h3><p class="dd">${esc(oggi.charAt(0).toUpperCase()+oggi.slice(1))}</p><ul class="dl">
    <li>👤 ${esc(me.email)}</li><li>🔑 Permesso: <b>${esc(RL[myRole]||myRole||'')}</b></li><li>${canDocs?'🔒 Vedi i documenti riservati':'🔒 Documenti riservati non abilitati'}</li>${exp}${last}</ul></div>
   <div class="dcard"><div class="dk">Aggiornamenti</div><p class="dd">${nUpd} novità negli ultimi 7 giorni</p><button type="button" class="btn" data-pgo="upd" style="margin-top:12px;width:100%">🔔 Visualizza aggiornamenti</button></div>
-  <div class="dcard"><div class="dk">Tour in archivio</div>${tl.length?`<div class="dtours">${tl.map(([t,n])=>`<button type="button" data-tour="${esc(t)}">📅 ${esc(t)} <b>${n}</b></button>`).join('')}</div>`:'<p class="dd">Nessuna data.</p>'}</div>
+  <div class="dcard"><div class="dk">Tour in archivio</div>${tl.length?`<select id="tourSel" class="tsel"><option value="">📅 Scegli un tour (${tl.length})…</option>${tourGroups(tl)}</select>`:'<p class="dd">Nessuna data.</p>'}</div>
   <div class="dcard"><div class="dk">Archivio</div><ul class="dl"><li>📷 ${photosAll.length} foto${canPhoto&&untag?` · <b>${untag}</b> senza tag`:''}</li><li>📄 ${canDocs?nd+' documenti riservati':'documenti non visibili'}</li><li>🗺️ ${venues.filter(v=>vLL(v)).length} venue sulla mappa</li></ul></div>
  </div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dv]');if(b)goVenue(b.dataset.dv)});
@@ -961,7 +963,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v36</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v37</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
