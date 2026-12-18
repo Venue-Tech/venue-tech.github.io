@@ -156,6 +156,13 @@ html:not(.lt) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) bright
 .vpin{background:none;border:0}.vpin i{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#d9213b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .vpin b{position:absolute;left:20px;top:2px;white-space:nowrap;font:700 12px/18px Inter,system-ui,sans-serif;color:#17151b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.vpin small{font-size:11px;color:#d9213b}
 html:not(.lt) .vpin b{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+.vclu span em{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(23,21,27,.82);font-style:normal;font-size:11px}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#mleg{position:absolute;left:10px;bottom:22px;z-index:500;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px;border-radius:12px;background:rgba(19,17,22,.78);color:#fff;font:600 12px/1.2 Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);max-width:60%}
+#mleg button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:3px 2px;white-space:nowrap}
+#mleg .lh{font-weight:800;gap:4px}#mleg .lh i{width:8px;height:8px;border-width:1px}#mleg i{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;flex:none}
+#mleg small{opacity:.7}#mleg .off{opacity:.4;text-decoration:line-through}
+html.lt #mleg{background:rgba(255,255,255,.92);color:#17151b}html.lt #mleg i{border-color:#17151b33}
 .vclu{background:none;border:0}.vclu span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#d9213b;color:#fff;font:800 12px Inter,system-ui,sans-serif;border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .leaflet-control-attribution{font-size:9px!important}.leaflet-touch .leaflet-bar a{width:40px;height:40px;line-height:40px}
 #map path{fill:#3a3541;stroke:#1d2a33;stroke-width:.8}
@@ -310,7 +317,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
  </div>
 </header>
 <div id="backbar"><button type="button" id="back" aria-label="Indietro">←</button><span id="bbt"></span><button type="button" id="bhome" aria-label="Home">⌂</button></div>
-<section id="mapbox" hidden><div class="wrap"><div id="mscope" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0"></div><div id="mapw"><div id="map" role="region" aria-label="Mappa delle venue"></div><button type="button" id="mfs" aria-label="Mappa a tutto schermo"><span class="i1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="i2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button></div><div id="mlist"></div></div></section>
+<section id="mapbox" hidden><div class="wrap"><div id="mscope" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0"></div><div id="mapw"><div id="map" role="region" aria-label="Mappa delle venue"></div><div id="mleg" hidden></div><button type="button" id="mfs" aria-label="Mappa a tutto schermo"><span class="i1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span class="i2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></span></button></div><div id="mlist"></div></div></section>
 <section class="hero" id="hero">
  <div class="wrap">
   <div><h1 id="city">Caricamento…</h1><div class="country" id="country"></div></div>
@@ -534,6 +541,13 @@ function closePage(noHist){if(!document.body.classList.contains('page'))return;d
 window.addEventListener('popstate',()=>{if(document.body.classList.contains('page')&&!(history.state&&history.state.p))closePage(true)});
 let pgCur=null,curV=null,curVList=false,listY=0;
 const VG=[['Teatri','🎭'],['Palazzetti e arene','🏟️'],['Stadi','⚽'],['Altro','📍'],['Club','🎸'],['All\'aperto','🌳'],['Fiere e congressi','🏢']];const VTYPES={'Teatro':0,'Palazzetto / Arena':1,'Stadio':2,'Club':4,'All\'aperto':5,'Fiera / Congressi':6,'Altro':3};const VORD=[0,4,1,6,5,2,3];
+// un colore per categoria sulla mappa (stesso ordine di VG)
+const VCOL=['#8e44ad','#d9213b','#1e9e5a','#7a7f87','#f08c00','#12a4b5','#2f6fdb'];
+let HIDG=new Set();try{HIDG=new Set(JSON.parse(localStorage.getItem('venue-hide')||'[]'))}catch(e){}
+const mapVenues=()=>venues.filter(v=>!HIDG.has(vGroup(v)));
+// sfondo di un segnaposto: tinta unica o "torta" con le categorie presenti
+function gBg(cnt){const ks=VORD.filter(i=>cnt[i]);if(!ks.length)return '#d9213b';if(ks.length===1)return VCOL[ks[0]];const tot=ks.reduce((s,i)=>s+cnt[i],0);let a=0;return 'conic-gradient('+ks.map(i=>{const b=a+cnt[i]/tot*360,r=`${VCOL[i]} ${a}deg ${b}deg`;a=b;return r}).join(',')+')'}
+function gCnt(vs){const c={};for(const v of vs){const g=vGroup(v);c[g]=(c[g]||0)+1}return c}
 function vGroup(v){if(v.type in VTYPES)return VTYPES[v.type];const t=norm((v.type||'')+' '+(v.name||''));const cap=parseInt(String(v.capacity||'').replace(/\D/g,''))||0;if(cap)return cap>25000?2:cap>6000?1:0;return /stadi|stadium|estadio|stade/.test(t)?2:/teatr|theat|sala|auditor|amphith|anfiteatr|opera|club/.test(t)?0:/palazz|pala|arena|dome|hall|halle|sport|forum|zenith|globe|expo|messe/.test(t)?1:3}
 function addedAt(v){return v.createdAt||(v.source==='google-maps'?'2026-12-12':v.source==='michele'?'2026-12-13':null)}
 function vsOf(city){return venues.filter(v=>v.city===city).sort((a,b)=>VORD.indexOf(vGroup(a))-VORD.indexOf(vGroup(b))||(a.name||'').localeCompare(b.name||'','it'))}
@@ -860,31 +874,31 @@ function ensureMap(){
   drawPins();listInView();const z=LM.getZoom()>=6;if(z!==mapZoomed){mapZoomed=z;$('#hero').hidden=!cur&&mapZoomed}});
  LM.on('click',()=>{if(!isFull())setFull(true)});
  return LM}
-function cityPts(){const m={};for(const v of venues){const p=vLL(v);if(!p)continue;const k=v.city||v.name;(m[k]=m[k]||{city:k,pts:[],n:0}).pts.push(p);m[k].n++}
+function cityPts(){const m={};for(const v of mapVenues()){const p=vLL(v);if(!p)continue;const k=v.city||v.name;(m[k]=m[k]||{city:k,pts:[],n:0,vs:[]}).pts.push(p);m[k].n++;m[k].vs.push(v)}
  return Object.values(m).map(c=>({...c,ll:[c.pts.reduce((s,p)=>s+p[0],0)/c.pts.length,c.pts.reduce((s,p)=>s+p[1],0)/c.pts.length]}))}
-function venuePts(){return venues.map(v=>{const p=vLL(v);return p?{city:v.name,ll:p,pts:[p],n:1,v:v.id,sub:v.city}:null}).filter(Boolean)}
+function venuePts(){return mapVenues().map(v=>{const p=vLL(v);return p?{city:v.name,ll:p,pts:[p],n:1,v:v.id,sub:v.city,vs:[v]}:null}).filter(Boolean)}
 function drawPins(){
  if(!LM)return;const z=LM.getZoom(),cs=z>=12?venuePts():cityPts();
  if(z<5){// a zoom basso: un cerchio per nazione con il totale
-  const byC={};for(const v of venues){const p=vLL(v);if(!p)continue;const k=v.country||'?';(byC[k]=byC[k]||{n:0,pts:[]}).n++;byC[k].pts.push(p)}
-  const key='C'+z+'|'+Object.keys(byC).join(',')+'|'+venues.length;if(key===pinsKey)return;pinsKey=key;
+  const byC={};for(const v of mapVenues()){const p=vLL(v);if(!p)continue;const k=v.country||'?';(byC[k]=byC[k]||{n:0,pts:[],vs:[]}).n++;byC[k].pts.push(p);byC[k].vs.push(v)}
+  const key='C'+z+'|'+Object.keys(byC).join(',')+'|'+venues.length+'|'+[...HIDG];if(key===pinsKey)return;pinsKey=key;
   if(LPins)LPins.remove();LPins=L.layerGroup().addTo(LM);
   for(const [k,g] of Object.entries(byC)){const b=L.latLngBounds(g.pts),ll=[g.pts.reduce((s,p)=>s+p[0],0)/g.n,g.pts.reduce((s,p)=>s+p[1],0)/g.n];
-   const ic=L.divIcon({className:'vclu',html:`<span>${g.n}</span>`,iconSize:[28,28],iconAnchor:[14,14]});
+   const ic=L.divIcon({className:'vclu',html:`<span style="background:${gBg(gCnt(g.vs))}"><em>${g.n}</em></span>`,iconSize:[28,28],iconAnchor:[14,14]});
    L.marker(ll,{icon:ic,title:k+' · '+g.n+' venue'}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.3),{maxZoom:9,duration:0.6}),isFull()?80:0)}).addTo(LPins)}
   return}
  // raggruppa le città troppo vicine sullo schermo (come Google Maps)
  const P=cs.map(c=>({c,pt:LM.latLngToLayerPoint(c.ll)})),used=new Set(),groups=[];
  for(let i=0;i<P.length;i++){if(used.has(i))continue;const g=[P[i]];used.add(i);
   for(let j=i+1;j<P.length;j++){if(!used.has(j)&&P[i].pt.distanceTo(P[j].pt)<26){g.push(P[j]);used.add(j)}}groups.push(g)}
- const key=z+'|'+groups.map(g=>g.map(x=>x.c.city).join(',')).join(';')+'|'+venues.length;if(key===pinsKey)return;pinsKey=key;
+ const key=z+'|'+groups.map(g=>g.map(x=>x.c.city).join(',')).join(';')+'|'+venues.length+'|'+[...HIDG];if(key===pinsKey)return;pinsKey=key;
  if(LPins)LPins.remove();LPins=L.layerGroup().addTo(LM);
  for(const g of groups){
   if(g.length===1){const c=g[0].c;
-   const ic=L.divIcon({className:'vpin',html:`<i></i><b>${esc(c.city)}${c.n>1?` <small>${c.n}</small>`:''}</b>`,iconSize:[22,22],iconAnchor:[11,11]});
+   const ic=L.divIcon({className:'vpin',html:`<i style="background:${gBg(gCnt(c.vs))}"></i><b>${esc(c.city)}${c.n>1?` <small>${c.n}</small>`:''}</b>`,iconSize:[22,22],iconAnchor:[11,11]});
    L.marker(c.ll,{icon:ic,title:c.v?c.city+' · '+c.sub:c.city+' · '+c.n+' venue',riseOnHover:true}).on('click',()=>c.v?goVenue(c.v):openCity(c.city)).addTo(LPins)}
   else{const n=g.reduce((s,x)=>s+x.c.n,0),b=L.latLngBounds(g.flatMap(x=>x.c.pts)),ll=b.getCenter();
-   const ic=L.divIcon({className:'vclu',html:`<span>${n}</span>`,iconSize:[28,28],iconAnchor:[14,14]});
+   const ic=L.divIcon({className:'vclu',html:`<span style="background:${gBg(gCnt(g.flatMap(x=>x.c.vs)))}"><em>${n}</em></span>`,iconSize:[28,28],iconAnchor:[14,14]});
    L.marker(ll,{icon:ic,title:g.map(x=>x.c.city).join(', ')}).on('click',()=>{if(!isFull())setFull(true);setTimeout(()=>LM.flyToBounds(b.pad(0.4),{maxZoom:Math.max(LM.getZoom()+2,7),duration:0.6}),isFull()?80:0)}).addTo(LPins)}
  }
 }
@@ -892,16 +906,24 @@ function openCity(c){if(!cur){render.homeY=window.scrollY;render.fromFull=isFull
 function listInView(){
  if(!LM)return;const z=LM.getZoom();
  if(z<5){$('#mlist').innerHTML=`<p>I numeri contano le venue della zona e cambiano con lo zoom: nazione, poi città, poi singole venue. Tocca un numero per avvicinarti.</p>`;return}
- const b=LM.getBounds(),vs=venues.filter(v=>{const p=vLL(v);return p&&b.contains(p)}).sort((a,c)=>(a.city+a.name).localeCompare(c.city+c.name,'it'));
- $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc">${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
+ const b=LM.getBounds(),vs=mapVenues().filter(v=>{const p=vLL(v);return p&&b.contains(p)}).sort((a,c)=>(a.city+a.name).localeCompare(c.city+c.name,'it'));
+ $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc"><i class="gdot" style="background:${VCOL[vGroup(v)]}"></i>${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
+function drawLegend(){const el=$('#mleg');if(!el)return;const cnt=gCnt(venues.filter(vLL)),ks=VORD.filter(i=>cnt[i]);
+ const open=localStorage.getItem('venue-leg')==='1';el.hidden=!ks.length;
+ el.innerHTML=`<button type="button" class="lh" data-lh="1" aria-expanded="${open}" aria-label="Legenda colori">${open?'':ks.map(i=>`<i style="background:${VCOL[i]}${HIDG.has(i)?';opacity:.3':''}"></i>`).join('')}Tipi ${open?'▾':'▸'}</button>`+(open?ks.map(i=>`<button type="button" class="lr${HIDG.has(i)?' off':''}" data-g="${i}" aria-pressed="${!HIDG.has(i)}" title="Tocca per mostrare/nascondere"><i style="background:${VCOL[i]}"></i>${VG[i][0]} <small>${cnt[i]}</small></button>`).join(''):'')}
 function drawScope(){$('#mscope').innerHTML=`<span class="mt">Mappa</span>${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}`}
 async function drawMap(){
  const show=!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
  if(!show)return;drawScope();if(!ensureMap())return;
- setTimeout(()=>{LM.invalidateSize();pinsKey='';drawPins();listInView()},30);
+ drawLegend();setTimeout(()=>{LM.invalidateSize();pinsKey='';drawPins();listInView()},30);
 }
 function goVenue(id){const v=venues.find(x=>x.id===id);if(!v)return;if(!cur){render.homeY=window.scrollY;render.fromFull=isFull()}setFull(false);cur=v.city;curV=id;curVList=false;render();window.scrollTo(0,0)}
 $('#mfs').addEventListener('click',e=>{e.stopPropagation();if(isFull())closeFull();else setFull(true)});
+$('#mleg').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lh){localStorage.setItem('venue-leg',localStorage.getItem('venue-leg')==='1'?'0':'1')}
+ else{const g=+b.dataset.g;HIDG.has(g)?HIDG.delete(g):HIDG.add(g);localStorage.setItem('venue-hide',JSON.stringify([...HIDG]))}
+ drawLegend();pinsKey='';drawPins();listInView()});
+['mousedown','touchstart','dblclick','wheel','pointerdown'].forEach(t=>$('#mleg').addEventListener(t,e=>e.stopPropagation(),{passive:true}));
 $('#mscope').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeFull()});
 $('#mMap').onclick=()=>{mapOn=!mapOn;try{localStorage.setItem('venue-map',mapOn?'1':'0')}catch(e){}drawMap()};
 $('#ctry').addEventListener('click',e=>{if(e.target.closest('#cclr')){selCountry=null;render()}});
@@ -1110,8 +1132,9 @@ async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){doc
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
  else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
  $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=57;
+const APPV=58;
 const NEWS=[
+ [58,['🎨 Mappa colorata per tipo di venue: teatri viola, palazzetti rossi, stadi verdi, club arancioni… Nella legenda in basso a sinistra tocchi un tipo per nasconderlo o mostrarlo']],
  [57,['Nuova venue / Modifica: tasto "🌐 Cerca info online" che compila capienza, indirizzo e sito e apre le ricerche per scheda tecnica, rigging e contatti']],
  [56,['Nella finestra Modifica puoi mettere o cambiare il tag di ogni foto']],
  [55,['Galleria foto: dopo l\'ultima foto la freccia torna alla prima, niente più schermo nero']],
