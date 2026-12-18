@@ -6,9 +6,12 @@
 <meta name="theme-color" content="#131116">
 <script>(function(){var t='auto';try{t=localStorage.getItem('venue-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: light)');
 function ap(){var lt=t==='light'||(t==='auto'&&mq.matches);r.classList.toggle('lt',lt);if(t==='auto')r.removeAttribute('data-theme');else r.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=lt?'#f3f1f5':'#131116'}
-try{if(localStorage.getItem('venue-bio')&&!(Date.now()-(+localStorage.getItem('venue-bg')||0)<30*60e3))r.classList.add('locked')}catch(e){}
+try{if((localStorage.getItem('venue-bio')||localStorage.getItem('venue-pin'))&&!(Date.now()-(+localStorage.getItem('venue-bg')||0)<30*60e3))r.classList.add('locked')}catch(e){}
 window.setTheme=function(x){t=x;try{localStorage.setItem('venue-theme',x)}catch(e){}ap()};window.getTheme=function(){return t};
-mq.addEventListener&&mq.addEventListener('change',ap);ap();document.addEventListener('DOMContentLoaded',ap)})()</script>
+mq.addEventListener&&mq.addEventListener('change',ap);ap();document.addEventListener('DOMContentLoaded',ap);
+/* Browser troppo vecchio (iOS prima della 15.4, Chrome prima della 100): avviso chiaro invece di una pagina rotta */
+if(!window.HTMLDialogElement||!window.Promise||!Promise.allSettled){r.classList.remove('locked');document.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.className='oldb';d.innerHTML='<b>Il browser di questo telefono \u00e8 troppo vecchio per l\u2019app.</b><br>Aggiorna il telefono: su iPhone Impostazioni \u203a Generale \u203a Aggiornamento Software (serve iOS 15.4 o pi\u00f9 recente, iPhone 6s e successivi); su Android aggiorna Chrome dal Play Store (Android 8 o pi\u00f9 recente).';document.body.insertBefore(d,document.body.firstChild)})}
+})()</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,10 +24,12 @@ mq.addEventListener&&mq.addEventListener('change',ap);ap();document.addEventList
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fvsgzaeteltuouqdvyup.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131116);--ink:light-dark(#17151b,#f1eef4);--mute:light-dark(#5f5a66,#a9a3b0);--line:light-dark(#e6e2ea,#2b2731);--card:light-dark(#faf9fb,#1b1820);--red:#d9213b;--teal:light-dark(#0e5c63,#5fc2c9);--band:light-dark(#17151b,#0b0a0d)}
+/* Colori senza light-dark(): funziona anche su telefoni con iOS/Android vecchi */
+:root{color-scheme:light dark;--bg:#131116;--ink:#f1eef4;--mute:#a9a3b0;--line:#2b2731;--card:#1b1820;--red:#d9213b;--teal:#5fc2c9;--band:#0b0a0d}
+html.lt{--bg:#ffffff;--ink:#17151b;--mute:#5f5a66;--line:#e6e2ea;--card:#faf9fb;--teal:#0e5c63;--band:#17151b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:80%;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -79,7 +84,7 @@ main{padding:28px 0 64px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:15px}
 .meta b{color:var(--ink);font-weight:600}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
-.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal);font-weight:500}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(95,194,201,.14);background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal);font-weight:500}
 dl{margin:0;display:grid;gap:12px}
 .secs{display:grid;gap:10px}
 .sec{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
@@ -112,18 +117,18 @@ dd a{color:var(--teal);overflow-wrap:anywhere}
 dialog{overscroll-behavior:contain;overflow-y:auto;-webkit-overflow-scrolling:touch}
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-@media(max-width:700px){#dlg,#shd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+@media(max-width:700px){#dlg,#shd{width:100vw;max-width:100vw;height:100vh;max-height:100vh;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
  #dlg form,#shd form{padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
  #dlg .foot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin:0 -16px;padding-left:16px;padding-right:16px;border-top:1px solid var(--line)}}
 
-.docs{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:color-mix(in srgb,var(--red) 5%,transparent)}
+.docs{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:rgba(217,33,59,.05);background:color-mix(in srgb,var(--red) 5%,transparent)}
 .docs .dh{font-weight:700;font-size:14px;color:var(--red)}
 .drow{display:flex;gap:6px;align-items:stretch}
 .dopen{flex:1;text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
 .dopen b{color:var(--red);margin-right:6px;font-size:13px;text-transform:uppercase}
 .ddel{width:44px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
 .dnone{color:var(--mute);font-size:14px}.dadd{display:flex;gap:8px;flex-wrap:wrap}.dadd .btn{color:var(--ink);display:inline-flex;align-items:center;cursor:pointer}
-#dv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#2a2730;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dv{width:100vw;max-width:100vw;height:100vh;max-height:100vh;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#2a2730;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #dv .dvh{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#131116;color:#f1eef4}
 #dv .dvh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dv .dvh button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px}
@@ -205,6 +210,13 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .toast.on{opacity:1}
 @media(max-width:820px){.venue{grid-template-columns:1fr}.hero .wrap{grid-template-columns:1fr}.stats{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+#gate .inst{display:grid;gap:2px;text-align:left;border:1px solid #3a3541;background:#221f27;color:#f1eef4;border-radius:14px;padding:12px 14px;font-size:16px}#gate .inst[hidden]{display:none}#gate .inst small{color:#cfc9d6;font-size:13px}html.lt #gate .inst{background:#fff;border-color:#d9d4de;color:#17151b}html.lt #gate .inst small{color:#5f5a66}
+.oldb{position:relative;z-index:100000;background:#ffd54a;color:#17151b;padding:14px 16px calc(14px);padding-top:calc(14px + env(safe-area-inset-top));font-size:15px;line-height:1.4}
+#instd .st{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:st}#instd .st li{position:relative;padding:5px 0 0 46px;min-height:34px;counter-increment:st}#instd .st li:before{content:counter(st);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
+#instd .ic{display:inline-block;min-width:28px;padding:0 6px;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:700}#instd .nt{margin:0;color:var(--mute);font-size:14px}
+#instarr{position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:100001;font-size:44px;color:var(--red);pointer-events:none;animation:ib 1s ease-in-out infinite;text-shadow:0 2px 6px rgba(0,0,0,.4)}#instarr.r{left:auto;right:18px;transform:none}#instarr[hidden]{display:none}@keyframes ib{50%{margin-bottom:-10px}}
+#lkpi{min-height:58px;border-radius:14px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;text-align:center;font-size:30px;letter-spacing:.5em;width:100%}
+#gate [hidden]{display:none!important}html.lt #gate p,html.lt #gate .link{color:#3a3541}
 #gate{min-height:100vh;display:grid;place-items:center;background:var(--band);color:#f1eef4;padding:24px}
 #gate[hidden]{display:none}
 #gate .box{width:min(420px,100%);display:grid;gap:14px}
@@ -266,16 +278,19 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
 </style>
 </head>
 <body>
-<div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID</button><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
+<div id="lock" role="dialog" aria-modal="true" aria-label="App bloccata"><div class="lk"><div class="brand">LE MIE <b>VENUE</b></div><p>🔒 L'app è bloccata.</p><button type="button" class="btn" id="lkgo">Sblocca con Face ID / impronta</button><div id="lkpin" hidden><input id="lkpi" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="Scrivi il PIN di 4 cifre"></div><p id="lkmsg"></p><button type="button" class="lkout" id="lkout">Non riesco: esci e rientra con email e codice</button></div></div>
 <input type="file" id="upin" accept="image/*" multiple hidden><input type="file" id="camin" accept="image/*" capture="environment" hidden>
 <dialog id="tagd"><form method="dialog" style="padding:20px;display:grid;gap:10px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Categoria della foto</h2><div id="tagl" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><label id="tagroll" hidden style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="tagrollc" style="width:22px;height:22px"> 📲 Salva anche nel rullino del telefono</label><button class="btn ghost">Annulla</button></form></dialog>
 <dialog id="fbd"><form method="dialog" id="fbf" style="padding:22px;display:grid;gap:12px;width:min(440px,90vw)"><h2 style="font-size:22px;margin:0">💬 Invia un feedback</h2><p style="margin:0;color:var(--mute);font-size:14px">Idee, problemi o dati da correggere: arriva solo a Michele.</p><select id="fbk" style="min-height:44px;border-radius:12px;font-size:16px"><option>💡 Idea</option><option>🐞 Problema</option><option>✏️ Dato da correggere</option><option>💬 Altro</option></select><textarea id="fbt" rows="6" maxlength="4000" placeholder="Scrivi qui…" style="font-size:16px"></textarea><div class="foot"><button type="button" class="btn ghost" id="fbx">Annulla</button><button type="button" class="btn" id="fbs">Invia</button></div></form></dialog>
 <dialog id="newsd"><form method="dialog" style="padding:22px;display:grid;gap:12px;max-width:440px;max-height:80vh;overflow:auto"><h2 style="font-size:22px;margin:0">🎉 Novità nell'app</h2><div id="newsl"></div><button class="btn">Ho capito</button></form></dialog>
 <dialog id="navd"><form method="dialog" style="padding:20px;display:grid;gap:12px;min-width:min(340px,86vw)"><h2 style="font-size:20px;margin:0">Indicazioni per <span id="navt"></span></h2><div id="navl" style="display:grid;gap:10px"></div><button class="btn ghost">Annulla</button></form></dialog>
-<dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:14px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app con Face ID?</h2><p style="margin:0">Ogni volta che apri l'app ti chiede Face ID (non se torni da un'altra app entro 30 minuti) (o l'impronta / il codice del telefono). Così chi prende il telefono non vede le venue.</p><div class="foot"><button type="button" class="btn ghost" id="biono">Non ora</button><button type="button" class="btn" id="bioyes">Attiva</button></div></form></dialog>
+<dialog id="bioask"><form method="dialog" style="padding:24px;display:grid;gap:12px;max-width:420px"><h2 style="font-size:24px;margin:0">Proteggere l'app?</h2><p style="margin:0">Quando apri l'app ti chiede di sbloccarla (non se torni da un'altra app entro 30 minuti). Così chi prende il telefono non vede le venue.</p><button type="button" class="btn" id="bioyes">Usa Face ID / impronta</button><button type="button" class="btn" id="pinyes">Usa un PIN di 4 cifre</button><p style="margin:0;color:var(--mute);font-size:13px" id="pinwhy">Il PIN va bene anche sui telefoni senza Face ID o impronta.</p><button type="button" class="btn ghost" id="biono">Non ora</button></form></dialog>
+<dialog id="pind"><form method="dialog" style="padding:24px;display:grid;gap:12px;width:min(360px,88vw)"><h2 style="font-size:22px;margin:0" id="pint">Scegli un PIN di 4 cifre</h2><input id="pini" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN di 4 cifre" style="min-height:56px;border-radius:12px;text-align:center;font-size:28px;letter-spacing:.5em"><p id="pinm" style="margin:0;color:#d9213b;min-height:1.2em;font-size:14px"></p><div class="foot"><button type="button" class="btn ghost" id="pinx">Annulla</button><button type="button" class="btn" id="pinok">Avanti</button></div></form></dialog>
+<dialog id="instd"><form method="dialog" style="padding:22px;display:grid;gap:14px;max-width:440px"><h2 style="font-size:22px;margin:0">📲 Installa l'app</h2><div id="instl" style="display:grid;gap:14px"></div><button class="btn ghost" id="instx">Chiudi</button></form><div id="instarr" hidden aria-hidden="true">⬇</div></dialog>
 <section id="gate">
  <div class="box">
   <div class="brand">LE MIE <b>VENUE</b></div>
+  <button type="button" class="inst" id="ginst" hidden><span>📲 <b>Installa l'app sul telefono</b></span><small id="ginsts">Un tocco e la trovi sulla schermata Home come le altre app</small></button>
   <div id="g1" style="display:grid;gap:14px">
    <p>Archivio riservato ai tecnici. Scrivi la tua email: se sei nella lista ti arriva un codice per entrare.</p>
    <input id="gmail" type="email" autocomplete="email" placeholder="La tua email" aria-label="La tua email">
@@ -959,7 +974,7 @@ Le informazioni sono riservate: non condividerle fuori dal gruppo.
  try{localStorage.setItem('venue-mail-ver',String(APPV))}catch(e){}location.href='mailto:?bcc='+encodeURIComponent(to.join(','))+'&subject='+encodeURIComponent('Novità archivio venue')+'&body='+encodeURIComponent(body);setTimeout(newsInfo,500)};
 function inviteMail(email,label,exp){
  const nota=$('#mnote').value.trim();const nome=label?(' '+label.split(' ')[0]):'';
- const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n`+(exp?`\nIl tuo accesso è valido fino al ${itDate(exp)} compreso.\n`:'')+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
+ const body=`Ciao${nome},\n\nti ho dato accesso all'archivio delle venue dei tecnici Agorà.\n\nApri questo link: ${SITE}\nScrivi la tua email (${email}) e inserisci il codice di 6 cifre che ti arriva per posta.\n\nSul telefono: apri il link con Safari (iPhone) o Chrome (Android) e tocca «📲 Installa l'app» in cima alla pagina, così la trovi sulla schermata Home come le altre app.\n`+(exp?`\nIl tuo accesso è valido fino al ${itDate(exp)} compreso.\n`:'')+(nota?`\nNota:\n${nota}\n`:'')+`\nLe informazioni sono riservate: non condividerle fuori dal gruppo.\n`;
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Accesso archivio venue')+'&body='+encodeURIComponent(body);
 }
 const fmtT=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -1057,7 +1072,7 @@ async function openDoc(d){
   const W=Math.min(box.clientWidth-24,1400),dpr=Math.min(2,devicePixelRatio||1);box.innerHTML='';
   const isPdf=(d.mime||'').includes('pdf')||/\.pdf$/i.test(d.path);
   if(isPdf){
-   if(!pdfjs){pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs'}
+   if(!pdfjs){const PB='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/'+(Promise.withResolvers?'':'legacy/')+'build/';/* versione "legacy" per i telefoni con iOS prima della 17.4 */pdfjs=await import(PB+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=PB+'pdf.worker.min.mjs'}
    const pdf=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;
    for(let i=1;i<=pdf.numPages;i++){if(gen!==dvGen)return;const pg=await pdf.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:W*dpr/v0.width});
     const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.width=W+'px';box.append(c);
@@ -1088,30 +1103,91 @@ $('#gok').onclick=async()=>{
 };
 $('#gcode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#gok').click()});
 $('#gback').onclick=()=>{$('#g1').hidden=false;$('#g2').hidden=true;$('#gmsg').textContent=''};
-// Blocco con Face ID / impronta (passkey del telefono, solo su questo dispositivo)
+// Blocco dell'app: Face ID / impronta (passkey del telefono) oppure PIN di 4 cifre per i telefoni che non li hanno. Tutto solo su questo dispositivo.
 const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))};
 const bioGet=()=>{try{return JSON.parse(localStorage.getItem('venue-bio')||'null')}catch(e){return null}};
+const pinGet=()=>{try{return JSON.parse(localStorage.getItem('venue-pin')||'null')}catch(e){return null}};
+const lockOn=()=>!!(bioGet()||pinGet());
+const lockOff=()=>{try{localStorage.removeItem('venue-bio');localStorage.removeItem('venue-pin')}catch(e){}};
+const unlocked=()=>document.documentElement.classList.remove('locked');
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const pinOK=()=>!!(window.crypto&&crypto.subtle&&window.TextEncoder);
+async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ return b64u.enc(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64u.dec(salt),iterations:150000,hash:'SHA-256'},k,256))}
 async function bioOK(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
-function bioBtn(){const on=!!bioGet();$('#bio').textContent=on?'🔒':'🔓';$('#bio').setAttribute('aria-label',on?'Face ID attivo: tocca per toglierlo':'Attiva Face ID')}
+function bioBtn(){const on=lockOn();$('#bio').textContent=on?'🔒':'🔓';$('#bio').setAttribute('aria-label',on?(pinGet()?'PIN attivo':'Face ID / impronta attivo')+': tocca per toglierlo':'Proteggi l\'app con Face ID, impronta o PIN')}
+function lockUI(){const p=!!pinGet()&&!bioGet();$('#lkgo').hidden=p;$('#lkpin').hidden=!p}
 async function bioOn(){try{const c=await navigator.credentials.create({publicKey:{rp:{name:'Archivio Venue'},user:{id:rnd(16),name:me.email,displayName:me.email},challenge:rnd(32),
   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
-  localStorage.setItem('venue-bio',JSON.stringify({id:b64u.enc(c.rawId),email:me.email}));bioBtn();toast('Face ID attivo')}catch(e){toast('Face ID non attivato')}}
-async function unlock(auto){const b=bioGet();if(!b){document.documentElement.classList.remove('locked');return}$('#lkmsg').textContent='';
+  localStorage.removeItem('venue-pin');localStorage.setItem('venue-bio',JSON.stringify({id:b64u.enc(c.rawId),email:me.email}));bioBtn();lockUI();toast('Face ID / impronta attivo')}catch(e){toast('Non attivato. Puoi usare un PIN.')}}
+async function unlock(auto){const b=bioGet();if(!b){if(!pinGet())unlocked();return}$('#lkmsg').textContent='';
  try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(b.id),transports:['internal']}],userVerification:'required',timeout:60000}});
-  document.documentElement.classList.remove('locked');bioHidden=0}catch(e){if(auto!==true)$('#lkmsg').textContent='Non sbloccata. Riprova.'}}
+  unlocked();bioHidden=0}catch(e){if(auto!==true)$('#lkmsg').textContent='Non sbloccata. Riprova.'}}
 let bioHidden=0;
 const bgMark=()=>{try{localStorage.setItem('venue-bg',String(Date.now()))}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bgMark()});addEventListener('pagehide',bgMark);
 $('#lkgo').onclick=()=>unlock();
-$('#lkout').onclick=async()=>{localStorage.removeItem('venue-bio');document.documentElement.classList.remove('locked');await sb.auth.signOut();location.reload()};
-$('#bioyes').onclick=()=>{$('#bioask').close();bioOn()};$('#biono').onclick=()=>{localStorage.setItem('venue-bio-no','1');$('#bioask').close()};
-async function bioInit(){const ok=await bioOK();$('#bio').hidden=!ok;if(!ok){document.documentElement.classList.remove('locked');return}bioBtn();
- const b=bioGet();if(b&&b.email!==me.email){localStorage.removeItem('venue-bio');document.documentElement.classList.remove('locked');bioBtn()}
+$('#lkout').onclick=async()=>{lockOff();unlocked();await sb.auth.signOut();location.reload()};
+// Sblocco con PIN: dopo 5 tentativi sbagliati l'app esce e serve di nuovo email + codice.
+let pinBusy=false;
+$('#lkpi').addEventListener('input',async e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=v;if(v.length<4||pinBusy)return;const p=pinGet();if(!p)return;
+ pinBusy=true;const ok=(await pinHash(v,p.s))===p.h;pinBusy=false;e.target.value='';
+ if(ok){p.f=0;localStorage.setItem('venue-pin',JSON.stringify(p));$('#lkmsg').textContent='';e.target.blur();unlocked();return}
+ p.f=(p.f||0)+1;if(p.f>=5){lockOff();unlocked();try{await sb.auth.signOut()}catch(x){}location.reload();return}
+ localStorage.setItem('venue-pin',JSON.stringify(p));$('#lkmsg').textContent='PIN sbagliato. Tentativi rimasti: '+(5-p.f)});
+let pinFirst=null;
+function pinSetup(){pinFirst=null;$('#pint').textContent='Scegli un PIN di 4 cifre';$('#pini').value='';$('#pinm').textContent='';$('#pind').showModal();setTimeout(()=>$('#pini').focus(),50)}
+$('#pinok').onclick=async()=>{const v=$('#pini').value.replace(/\D/g,'');$('#pini').value='';
+ if(v.length!==4){$('#pinm').textContent='Servono 4 cifre.';$('#pini').focus();return}
+ if(pinFirst===null){pinFirst=v;$('#pint').textContent='Scrivi di nuovo lo stesso PIN';$('#pinm').textContent='';$('#pini').focus();return}
+ if(v!==pinFirst){pinFirst=null;$('#pint').textContent='Scegli un PIN di 4 cifre';$('#pinm').textContent='I due PIN non erano uguali: riprova.';$('#pini').focus();return}
+ const salt=b64u.enc(rnd(16));localStorage.setItem('venue-pin',JSON.stringify({s:salt,h:await pinHash(v,salt),email:me.email,f:0}));localStorage.removeItem('venue-bio');
+ $('#pind').close();bioBtn();lockUI();toast('PIN attivo')};
+$('#pini').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#pinok').click()}});
+$('#pinx').onclick=()=>$('#pind').close();
+$('#bioyes').onclick=()=>{$('#bioask').close();bioOn()};$('#pinyes').onclick=()=>{$('#bioask').close();pinSetup()};$('#biono').onclick=()=>{localStorage.setItem('venue-bio-no','1');$('#bioask').close()};
+lockUI();
+async function bioInit(){const bio=await bioOK(),pin=pinOK();$('#bioyes').hidden=!bio;$('#pinyes').hidden=!pin;$('#pinwhy').hidden=!(bio&&pin);
+ $('#bio').hidden=!(bio||pin);if(!bio&&!pin){unlocked();return}
+ const b=bioGet(),p=pinGet();
+ if((b&&(b.email!==me.email||!bio))||(p&&p.email!==me.email)){lockOff();unlocked()}
  else if(b){if(document.documentElement.classList.contains('locked'))unlock(true)}
- else if(!localStorage.getItem('venue-bio-no'))setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
- $('#bio').onclick=()=>{if(bioGet()){localStorage.removeItem('venue-bio');bioBtn();toast('Face ID tolto')}else bioOn()}}
-const APPV=57;
+ else if(p){if(document.documentElement.classList.contains('locked'))setTimeout(()=>$('#lkpi').focus(),200)}
+ else if(!localStorage.getItem('venue-bio-no')&&!instWanted())setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#bioask').showModal()},1500);
+ bioBtn();lockUI();
+ $('#bio').onclick=()=>{if(lockOn()){const w=pinGet()?'PIN tolto':'Face ID / impronta tolto';lockOff();bioBtn();lockUI();toast(w)}else $('#bioask').showModal()}}
+// Installazione sulla schermata Home: un tasto su Android, istruzioni passo passo su iPhone.
+const UA=navigator.userAgent;
+const isAndroid=/Android/.test(UA);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const inAppBrowser=/FBAN|FBAV|Instagram|WhatsApp|LinkedInApp|Line\/|MicroMessenger|Snapchat|TikTok|GSA\/|; wv\)/.test(UA)||(isIOS&&!/Safari\//.test(UA));
+const iosSafari=isIOS&&!inAppBrowser&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser|Brave/.test(UA);
+const safariV=+((UA.match(/Version\/(\d+)/)||[])[1]||0);
+let bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;instRefresh()});
+addEventListener('appinstalled',()=>{bip=null;try{$('#instd').close()}catch(x){}toast('App installata: aprila dall\'icona sulla schermata Home');instRefresh()});
+const instWanted=()=>(isIOS||isAndroid)&&!isStandalone();
+function instRefresh(){const w=instWanted();$('#ginst').hidden=!w;const i=$('#inst');if(i)i.hidden=!w;
+ if(w&&isAndroid&&bip)$('#ginsts').textContent='Un tocco e la trovi sulla schermata Home come le altre app'}
+function copyLink(){const u=location.origin+location.pathname;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copiato'),()=>prompt('Copia questo link',u))}
+function instShow(){const L=$('#instl'),ar=$('#instarr');ar.hidden=true;ar.classList.remove('r');let h='';
+ const relog=isIOS?'<p class="nt">La prima volta che apri l\'app dall\'icona ti chiede di nuovo email e codice: è normale, succede una volta sola.</p>':'';
+ if(isStandalone())h='<p>✅ Stai già usando l\'app installata.</p>';
+ else if(inAppBrowser){h=`<p>Questo link si è aperto dentro un'altra app (mail, WhatsApp…), da qui non si può installare.</p><ol class="st"><li>Tocca <b>Copia link</b> qui sotto</li><li>Apri <b>${isIOS?'Safari':'Chrome'}</b>, incolla il link nella barra in alto e vai</li><li>Lì tocca di nuovo <b>📲 Installa l'app</b></li></ol><button type="button" class="btn" id="instcp">Copia link</button>`+(isIOS?'':'<p class="nt">Oppure tocca <span class="ic">⋮</span> in alto a destra e scegli <b>Apri in Chrome</b> (o <b>Apri nel browser</b>).</p>')}
+ else if(isAndroid&&bip)h='<p>Tocca il tasto e conferma con <b>Installa</b>: l\'icona Venue compare sulla schermata Home.</p><button type="button" class="btn" id="instgo" style="min-height:54px;font-size:18px">📲 Installa adesso</button>';
+ else if(isAndroid&&/SamsungBrowser/.test(UA))h='<ol class="st"><li>Tocca <span class="ic">≡</span> in basso a destra</li><li>Tocca <b>Aggiungi pagina a</b></li><li>Scegli <b>Schermata Home</b> e conferma</li></ol>';
+ else if(isAndroid)h='<ol class="st"><li>Tocca <span class="ic">⋮</span> in alto a destra in Chrome</li><li>Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>)</li><li>Conferma con <b>Installa</b></li></ol><p class="nt">Se non vedi la voce, apri questo link in Chrome.</p>';
+ else if(isIOS&&!iosSafari)h=`<p>Su iPhone l'app si installa da <b>Safari</b>.</p><ol class="st"><li>Tocca <b>Copia link</b> qui sotto</li><li>Apri <b>Safari</b>, incolla il link nella barra e vai</li><li>Lì tocca di nuovo <b>📲 Installa l'app</b></li></ol><button type="button" class="btn" id="instcp">Copia link</button>`;
+ else if(safariV>=26){h='<ol class="st"><li>Tocca <span class="ic">•••</span> in basso a destra (accanto all\'indirizzo)</li><li>Tocca <b>Condividi</b> <span class="ic">⬆︎</span></li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b> (se non c\'è, tocca prima <b>Altro</b>)</li><li>Lascia attivo <b>Apri come app web</b> e tocca <b>Aggiungi</b></li></ol>'+relog;ar.classList.add('r');ar.hidden=false}
+ else{h='<ol class="st"><li>Tocca <b>Condividi</b> <span class="ic">⬆︎</span> nella barra in basso (su iPad è in alto)</li><li>Scorri l\'elenco e tocca <b>Aggiungi alla schermata Home</b></li><li>Tocca <b>Aggiungi</b> in alto a destra</li></ol>'+relog;ar.hidden=false}
+ L.innerHTML=h;const g=$('#instgo');if(g)g.onclick=async()=>{const e=bip;if(!e)return;e.prompt();try{const r=await e.userChoice;if(r&&r.outcome==='accepted'){bip=null;$('#instd').close()}}catch(x){}};
+ const c=$('#instcp');if(c)c.onclick=copyLink;
+ try{localStorage.setItem('venue-inst-shown','1')}catch(x){}$('#instd').showModal()}
+$('#instd').addEventListener('close',()=>{$('#instarr').hidden=true});
+$('#ginst').onclick=instShow;
+instRefresh();
+const APPV=59;
 const NEWS=[
+ [59,['📲 Tasto "Installa l\'app": su Android installa con un tocco, su iPhone mostra i passaggi per metterla sulla schermata Home','🔒 Chi non ha Face ID o impronta può bloccare l\'app con un PIN di 4 cifre','L\'app funziona anche su telefoni e browser più vecchi (iPhone 6s e successivi con iOS 15.4+, Android 8+)']],
  [57,['Nuova venue / Modifica: tasto "🌐 Cerca info online" che compila capienza, indirizzo e sito e apre le ricerche per scheda tecnica, rigging e contatti']],
  [56,['Nella finestra Modifica puoi mettere o cambiare il tag di ogni foto']],
  [55,['Galleria foto: dopo l\'ultima foto la freccia torna alla prima, niente più schermo nero']],
@@ -1143,12 +1219,12 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><span style="opacity:.5">v57</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><button type="button" class="th" id="inst" hidden aria-label="Installa l'app">📲</button><span style="opacity:.5">v59</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
   $('#theme').onclick=()=>{setTheme(NX[getTheme()]);lab();toast('Tema: '+TH[getTheme()][1])}}
- applyRole();bioInit();loadMe().finally(()=>sb.rpc('touch_me').then(()=>{},()=>{}));if(isAdmin)checkNew();
+ applyRole();$('#inst').onclick=instShow;instRefresh();bioInit();if(instWanted()&&!localStorage.getItem('venue-inst-shown'))setTimeout(()=>{if(!document.querySelector('dialog[open]')&&!document.documentElement.classList.contains('locked'))instShow()},1500);loadMe().finally(()=>sb.rpc('touch_me').then(()=>{},()=>{}));if(isAdmin)checkNew();
  try{const [cd]=await pre;canDocs=!!(cd&&cd.data);await loadDocs()}catch(e){$('#city').textContent='Errore di caricamento';return}
  render();signAll().then(()=>render()).catch(()=>{});loadFb();
 }
