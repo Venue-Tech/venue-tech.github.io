@@ -351,7 +351,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
  <form id="f">
   <h2 id="ftitle">Nuova venue</h2>
   <div class="row">
-   <label>Nome venue<input name="name" required></label>
+   <label>Nome venue<input name="name" required placeholder="Es. Teatro delle Muse"><small id="nameh" class="hm">Il locale, non la compagnia o lo spettacolo: quelli vanno in "Tour e date".</small></label>
    <label>Tipo<select name="type"><option value="">Scegli…</option><option>Teatro</option><option>Palazzetto / Arena</option><option>Stadio</option><option>Club</option><option>All'aperto</option><option>Fiera / Congressi</option><option>Altro</option></select></label>
   </div>
   <div class="row">
@@ -361,7 +361,7 @@ html.lt #mlist button.vrow:active,html.lt #mlist button.vrow:hover{background:#f
   </div>
   <div class="wbox"><button type="button" class="btn ghost" id="webinfo">🌐 Cerca info online su questa venue</button><div id="webres"></div></div>
   <label>Indirizzo<div class="arow"><input name="address" autocomplete="off"><button type="button" class="btn ghost" id="here">📍 Sono qui</button></div><small id="herem" class="hm"></small></label>
-  <div class="nsw"><div class="nsl">Tour e date<span>Per ogni tour scrivi il nome e, a parte, il giorno del concerto.</span></div><div id="trs"></div><button type="button" class="btn ghost" id="tradd">+ Aggiungi tour</button><textarea name="visits" hidden></textarea></div><datalist id="tlist"></datalist>
+  <div class="nsw"><div class="nsl">Tour e date<span>Per ogni data scrivi il tour, lo spettacolo o la compagnia e, a parte, il giorno.</span></div><div id="trs"></div><button type="button" class="btn ghost" id="tradd">+ Aggiungi tour</button><textarea name="visits" hidden></textarea></div><datalist id="tlist"></datalist>
   <div class="nsw"><div class="nsl">Note tecniche<span>Scrivi nella categoria giusta, una riga per informazione. Quello che non rientra va in "Altro".</span></div><div id="nsec"></div><textarea name="notes" hidden></textarea></div>
   <label>Palco e tecnica<textarea name="tech"></textarea></label>
   <label>Carico / scarico e parcheggio<textarea name="load"></textarea></label>
@@ -725,25 +725,46 @@ function joinNotes(){const out=[];for(const a of $('#nsec').querySelectorAll('te
  return out.join('\n\n')}
 const F=$('#f');let formLL=null;
 async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+// Distingue il locale (edificio) dalla compagnia, orchestra o fondazione che ci lavora
+const ORG_RE=/^(la |le |the |a |an )?(compagnia|troupe|orchestra|coro|choir|ensemble|ente|fondazione|foundation|associazione|cooperativa|societa|festival|torneo)\b|\b(theatre|theater|theatrical|opera|dance|ballet|production) company\b|\b(philharmonic|symphony) orchestra\b/;
+const GENERIC=new Set('teatro teatri theatre theater theatro arena stadio stadium stadion palazzo palazzetto palasport auditorium hall club centro center centre the del della delle dei degli dello di de des la le il lo gli les and'.split(' '));
+const words=t=>norm(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const isOrgName=n=>/^(compagnia|orchestra|coro|ensemble|fondazione|associazione|cooperativa)\b/.test(norm(n).trim());
+function sameName(nm,ct,title){const c=new Set(words(ct)),t=new Set(words(title));const all=words(nm).filter(w=>w.length>2&&!c.has(w));const key=all.filter(w=>!GENERIC.has(w));const L=key.length?key:all;return L.length>0&&L.every(w=>t.has(w))}
+// Solo luoghi veri: niente fermate del bus, uffici o negozi con lo stesso nome
+const isPlace=x=>!/^(highway|railway|public_transport|office|shop|route|boundary|place|waterway)$/.test(x.category||'')&&!/^(parking|bicycle_parking|bicycle_rental|taxi|bus_station|restaurant|cafe|bar|hotel|school|music_school)$/.test(x.type||'');
+const VENUE_T=/^(theatre|stadium|arena|sports_centre|sports_hall|arts_centre|concert_hall|music_venue|events_venue|conference_centre|exhibition_centre|nightclub|cinema)$/;
+const pickPlaces=L=>{const p=(L||[]).filter(isPlace);const v=p.filter(x=>VENUE_T.test(x.type||''));return v.length?v:p};
+const osmCity=x=>{const a=x.address||{};return a.city||a.town||a.village||a.municipality||''};
+const kmBetween=(a,b)=>{const k=Math.PI/180,x=(b[1]-a[1])*k*Math.cos((a[0]+b[0])/2*k),y=(b[0]-a[0])*k;return Math.hypot(x,y)*6371};
+function nameHint(){const org=isOrgName(F.elements.name.value),h=$('#nameh');h.textContent=org?'⚠️ Sembra una compagnia, non un locale. Qui scrivi il teatro; la compagnia va in "Tour e date".':'Il locale, non la compagnia o lo spettacolo: quelli vanno in "Tour e date".';h.style.color=org?'#d9213b':''}
+F.elements.name.addEventListener('input',nameHint);
+$('#webres').addEventListener('click',e=>{const b=e.target.closest('[data-wcity]');if(!b)return;F.elements.city.value=b.dataset.wcity;if(b.dataset.wcountry)F.elements.country.value=b.dataset.wcountry;$('#webinfo').click()});
 $('#webinfo').onclick=async()=>{const nm=F.elements.name.value.trim(),ct=F.elements.city.value.trim(),box=$('#webres');
  if(!nm){box.innerHTML='<p class="hm">Scrivi prima il nome della venue.</p>';F.elements.name.focus();return}
- $('#webinfo').disabled=true;box.innerHTML='<p class="hm">Cerco online…</p>';const got=[],src=[];let wd=null,sum='';
- try{for(const lang of ['it','en']){const j=await jget(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(nm+' '+ct)}&prop=pageprops|extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=3`);
-   const pg=j.query&&Object.values(j.query.pages||{})[0];if(pg&&norm(pg.title).split(' ').some(w=>w.length>3&&norm(nm).includes(w))){sum=pg.extract||'';wd=pg.pageprops&&pg.pageprops.wikibase_item;src.push(pg.fullurl);break}}}catch(e){}
- let cap='',web='',addr='';
+ if(isOrgName(nm)){box.innerHTML='<p class="hm">Questo sembra il nome di una compagnia. Scrivi il teatro in "Nome venue" e la compagnia in "Tour e date".</p>';F.elements.name.focus();return}
+ $('#webinfo').disabled=true;box.innerHTML='<p class="hm">Cerco online…</p>';const got=[],src=[];let wd=null,sum='',cap='',web='',addr='',pos=null;
+ try{const x0=pickPlaces(await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&extratags=1&accept-language=it&q='+encodeURIComponent([nm,ct].filter(Boolean).join(', '))));
+  if(!ct){const m=new Map();for(const x of x0)if(osmCity(x)&&!m.has(osmCity(x)))m.set(osmCity(x),(x.address||{}).country||'');
+   if(m.size>1){box.innerHTML='<p class="hm">Ci sono più locali con questo nome. Quale intendi?</p><div class="wlinks">'+[...m].map(([c,p])=>`<button type="button" class="btn ghost small" data-wcity="${esc(c)}" data-wcountry="${esc(p)}">📍 ${esc(c)}</button>`).join('')+'</div>';$('#webinfo').disabled=false;return}}
+  const x=x0[0];
+  if(x){const a=x.address||{};pos=[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)];addr=[[a.road,a.house_number].filter(Boolean).join(' '),[a.postcode,osmCity(x)].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(!formLL)formLL=pos;
+   const et=x.extratags||{};if(et.capacity)cap=String(et.capacity).replace(/\D/g,'');web=et.website||et['contact:website']||'';if(!F.elements.country.value.trim()&&a.country)F.elements.country.value=a.country;if(!ct&&osmCity(x))F.elements.city.value=osmCity(x);if(!F.elements.type.value&&x.type==='theatre')F.elements.type.value='Teatro'}}catch(e){}
+ // Wikipedia: vale solo una pagina che parla di un edificio (ha una posizione), con lo stesso nome e nello stesso posto
+ for(const lang of ['it','en']){try{const j=await jget(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=6&gsrsearch=${encodeURIComponent(nm+' '+ct)}&prop=pageprops|description|coordinates|extracts|info&colimit=max&inprop=url&exintro=1&explaintext=1&exsentences=3&exlimit=max`);
+   const pg=Object.values(j.query&&j.query.pages||{}).sort((a,b)=>a.index-b.index).find(p=>{const c=p.coordinates&&p.coordinates[0];if(!c||!sameName(nm,ct,p.title)||ORG_RE.test(norm(p.description||'')))return false;
+    if(pos)return kmBetween(pos,[c.lat,c.lon])<3;const t=new Set(words(p.title+' '+(p.description||'')+' '+(p.extract||'')));return !ct||words(ct).every(w=>t.has(w))});
+   if(pg){sum=pg.extract||'';wd=pg.pageprops&&pg.pageprops.wikibase_item;src.push(pg.fullurl);break}}catch(e){}}
  if(wd){try{const j=await jget(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=${wd}`);const c=j.entities[wd].claims||{};
   const v=k=>c[k]&&c[k][0].mainsnak.datavalue&&c[k][0].mainsnak.datavalue.value;const cp=v('P1083');if(cp&&cp.amount)cap=String(Math.round(+cp.amount));const w=v('P856');if(typeof w==='string')web=w;}catch(e){}}
- try{const j=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&extratags=1&accept-language=it&q='+encodeURIComponent(nm+', '+ct));const x=j&&j[0];
-  if(x){const a=x.address||{};addr=[[a.road,a.house_number].filter(Boolean).join(' '),[a.postcode,a.city||a.town||a.village].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(!formLL)formLL=[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)];
-   const et=x.extratags||{};if(!cap&&et.capacity)cap=String(et.capacity).replace(/\D/g,'');if(!web&&(et.website||et['contact:website']))web=et.website||et['contact:website'];if(!F.elements.country.value.trim()&&a.country)F.elements.country.value=a.country}}catch(e){}
  const E=F.elements;if(cap&&!E.capacity.value.trim()){E.capacity.value=cap;got.push('capienza '+cap)}if(addr&&!E.address.value.trim()){E.address.value=addr;got.push('indirizzo')}
  if((sum||web)&&!E.contacts.value.trim()){E.contacts.value='🌐 Info online:\n'+(web?'- Sito: '+web+'\n':'')+(sum?'- '+sum.replace(/\n+/g,' ')+'\n':'')+(src.length?'Fonti: '+src.join(' '):'');got.push('descrizione e sito')}
- const q=encodeURIComponent(nm+' '+ct);
+ const q=encodeURIComponent(nm+' '+(ct||F.elements.city.value.trim()));
  box.innerHTML=`<p class="hm">${got.length?'✅ Ho compilato: '+got.join(', ')+'. I campi che avevi già scritto non li ho toccati.':'Non ho trovato dati da aggiungere automaticamente.'}</p><div class="wlinks"><a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+technical+specifications+rider">📄 Scheda tecnica</a><a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+loading+dock+rigging+plan">🏗️ Rigging / carico</a><a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+production+contact">📇 Contatti produzione</a>${web?`<a class="btn ghost small" target="_blank" rel="noopener" href="${esc(web)}">🔗 Sito ufficiale</a>`:''}</div>`;
  $('#webinfo').disabled=false};
 function drawTrs(v){const L=(v.visits||[]).slice();if(!L.length)L.push('');$('#trs').innerHTML=L.map(t=>trRow(t,(v.dates||{})[t]||'')).join('');
  const all=new Set();for(const x of venues)for(const t of (x.visits||[]))all.add(t);$('#tlist').innerHTML=[...all].sort().reverse().map(t=>`<option value="${esc(t)}">`).join('')}
-function trRow(t,d){return `<div class="tr"><input class="trn" list="tlist" placeholder="Tour (es. Eros 2026)" value="${esc(t)}" autocomplete="off"><input type="date" class="trd" value="${esc(d)}" aria-label="Data"><button type="button" class="trx" aria-label="Togli tour">×</button></div>`}
+function trRow(t,d){return `<div class="tr"><input class="trn" list="tlist" placeholder="Tour, spettacolo o compagnia" value="${esc(t)}" autocomplete="off"><input type="date" class="trd" value="${esc(d)}" aria-label="Data"><button type="button" class="trx" aria-label="Togli tour">×</button></div>`}
 $('#tradd').onclick=()=>{$('#trs').insertAdjacentHTML('beforeend',trRow('',''));$('#trs').lastElementChild.querySelector('.trn').focus()};
 $('#trs').addEventListener('click',e=>{const x=e.target.closest('.trx');if(x){const r=x.closest('.tr');if($('#trs').children.length>1)r.remove();else{r.querySelector('.trn').value='';r.querySelector('.trd').value=''}}});
 const PAESI=['Italia','Francia','Germania','Spagna','Portogallo','Svizzera','Austria','Belgio','Paesi Bassi','Lussemburgo','Regno Unito','Irlanda','Danimarca','Svezia','Norvegia','Finlandia','Islanda','Polonia','Repubblica Ceca','Slovacchia','Ungheria','Slovenia','Croazia','Serbia','Bosnia ed Erzegovina','Montenegro','Albania','Macedonia del Nord','Grecia','Bulgaria','Romania','Moldavia','Ucraina','Lituania','Lettonia','Estonia','Malta','Cipro','Turchia','Monaco','San Marino','Stati Uniti','Canada','Messico','Brasile','Argentina','Cile','Perù','Colombia','Costa Rica','Venezuela','Ecuador','Panama','Emirati Arabi Uniti','Qatar','Arabia Saudita','Israele','Giappone','Australia','Sudafrica'];
@@ -785,7 +806,7 @@ function openForm(id){
  editing=id||null;const v=venues.find(x=>x.id===id)||{city:cur||'',country:(cities().find(c=>c.city===cur)||{}).country||''};
  $('#ftitle').textContent=id?'Modifica venue':'Nuova venue';
  for(const k of fields)F.elements[k].value=v[k]||'';if(!(v.type in VTYPES))F.elements.type.value=v.name||v.capacity?['Teatro','Palazzetto / Arena','Stadio','Altro'][vGroup(v)]:'';
- F.elements.visits.value=(v.visits||[]).join('\n');$('#webres').innerHTML='';drawNsec(v.notes);drawTrs(v);formLL=null;$('#herem').textContent='';
+ F.elements.visits.value=(v.visits||[]).join('\n');$('#webres').innerHTML='';drawNsec(v.notes);drawTrs(v);formLL=null;$('#herem').textContent='';nameHint();
  photos=id?allPh(v).slice():[];pend.forEach(x=>URL.revokeObjectURL(x.u));pend=[];drawPh();$('#fmsg').textContent='';$('#del').hidden=!id;$('#drop').hidden=!canEdit;
  $('#dlg').showModal();
 }
@@ -947,8 +968,8 @@ $('#mlist').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 // Posizione automatica di una venue dall'indirizzo (OpenStreetMap)
-async function geocode(d){const qs=[d.address,[d.name,d.city,d.country].filter(Boolean).join(', '),[d.city,d.country].filter(Boolean).join(', ')].filter(Boolean);
- for(const q of qs){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=it&q='+encodeURIComponent(q));const j=await r.json();if(j&&j[0])return [+(+j[0].lat).toFixed(6),+(+j[0].lon).toFixed(6)]}catch(e){}}return null}
+async function geocode(d){const byName=[d.name,d.city,d.country].filter(Boolean).join(', ');const qs=[d.address,byName,[d.city,d.country].filter(Boolean).join(', ')].filter(Boolean);
+ for(const q of qs){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=it&q='+encodeURIComponent(q));const j=await r.json();const x=q===byName?pickPlaces(j)[0]:j&&j[0];if(x)return [+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]}catch(e){}}return null}
 // Zoom con due dita anche sulla foto a tutto schermo
 {const im=$('#lbi'),pts=new Map();let z={s:1,x:0,y:0},g0=null;
  const set=()=>{im.style.transform=z.s>1.01?`translate(${z.x}px,${z.y}px) scale(${z.s})`:''};
@@ -1207,8 +1228,9 @@ function instShow(){const L=$('#instl'),ar=$('#instarr');ar.hidden=true;ar.class
 $('#instd').addEventListener('close',()=>{$('#instarr').hidden=true});
 $('#ginst').onclick=instShow;
 instRefresh();
-const APPV=59;
+const APPV=60;
 const NEWS=[
+ [60,['🎭 Nuova venue: l\'app distingue il locale dalla compagnia. "Cerca info online" prende solo teatri e sale veri, e se lo stesso nome esiste in più città ti chiede quale. Spettacolo e compagnia vanno in "Tour e date"']],
  [59,['📲 Tasto "Installa l\'app": su Android installa con un tocco, su iPhone mostra i passaggi per metterla sulla schermata Home','🔒 Chi non ha Face ID o impronta può bloccare l\'app con un PIN di 4 cifre','L\'app funziona anche su telefoni e browser più vecchi (iPhone 6s e successivi con iOS 15.4+, Android 8+)']],
  [58,['🎨 Mappa colorata per tipo di venue: teatri viola, palazzetti rossi, stadi verdi, club arancioni… Nella legenda in basso a sinistra tocchi un tipo per nasconderlo o mostrarlo']],
  [57,['Nuova venue / Modifica: tasto "🌐 Cerca info online" che compila capienza, indirizzo e sito e apre le ricerche per scheda tecnica, rigging e contatti']],
