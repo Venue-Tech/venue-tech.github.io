@@ -45,8 +45,9 @@ header .btn.ghost{color:#f1eef4}
 .btn.small{min-height:36px;padding:0 14px;font-size:14px}
 .search{display:flex;gap:10px;margin:22px 0 14px;flex-wrap:wrap;position:relative}#mlist{display:none!important}
 #sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:700;background:#221f27;border:1px solid #3a3541;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:60vh;overflow-y:auto}
-#sugg button{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:8px;width:100%;text-align:left;min-height:54px;padding:8px 14px;border:0;border-bottom:1px solid #2e2a35;background:none;color:#f1eef4;font-size:16px}
+#sugg button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;text-align:left;min-height:54px;padding:8px 14px;border:0;border-bottom:1px solid #2e2a35;background:none;color:#f1eef4;font-size:16px}
 #sugg button:last-child{border-bottom:0}#sugg button[aria-selected=true],#sugg button:hover{background:#2c2833}#sugg .ic{grid-row:1/3;font-size:18px;text-align:center}#sugg small{grid-column:2;color:#a9a3b0;font-size:13px}#sugg mark{background:none;color:#ff6b7f;font-weight:800}
+#sugg .evn{grid-column:3;grid-row:1/3}.evn{flex:none;padding:3px 9px;border-radius:999px;background:#d9213b;color:#fff;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}.evn.z{background:none;color:inherit;opacity:.65;font-weight:500}
 html.lt #sugg{background:#fff;border-color:#d9d4de;box-shadow:0 10px 30px rgba(0,0,0,.15)}html.lt #sugg button{color:#17151b;border-bottom-color:#eee}html.lt #sugg button[aria-selected=true],html.lt #sugg button:hover{background:#f3f1f5}html.lt #sugg small{color:#5f5a66}html.lt #sugg mark{color:#c41d35}
 .search input,.search select{min-height:46px;border-radius:12px;border:1px solid #3a3541;background:#221f27;color:#f1eef4;padding:0 14px;font-size:16px;flex:1 1 220px}
 .cities{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 18px}.cities[hidden]{display:none}
@@ -494,9 +495,12 @@ const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
+// eventi di una venue = righe di "Tour e date" più eventi sportivi e film (v.events, facoltativo)
+const nEv=v=>(v.visits||[]).length+(v.events||[]).length,sumEv=vs=>vs.reduce((s,v)=>s+nEv(v),0),evL=n=>n+(n===1?' evento':' eventi');
+const evB=n=>`<strong class="evn${n?'':' z'}">${evL(n)}</strong>`;
 function cities(){
  const m=new Map();
- for(const v of venues){const k=(v.city||'').trim();if(!k)continue;const c=m.get(k)||{city:k,country:v.country||'',n:0,p:0};c.n++;c.p+=allPh(v).length;if(!c.country&&v.country)c.country=v.country;m.set(k,c)}
+ for(const v of venues){const k=(v.city||'').trim();if(!k)continue;const c=m.get(k)||{city:k,country:v.country||'',n:0,p:0,e:0};c.n++;c.e+=nEv(v);c.p+=allPh(v).length;if(!c.country&&v.country)c.country=v.country;m.set(k,c)}
  return [...m.values()].sort((a,b)=>a.city.localeCompare(b.city,'it'));
 }
 
@@ -509,7 +513,7 @@ function render(){
  const shown=q?base.filter(c=>(c.city+' '+c.country).toLowerCase().includes(q)||venues.some(v=>v.city===c.city&&(v.name||'').toLowerCase().includes(q))):base;
  $('#cities').hidden=true;$('#cities').innerHTML=!q?'':shown.map(c=>`<button class="chip" data-c="${esc(c.city)}" aria-pressed="${c.city===cur}">${esc(c.city)}<span>${c.n}</span></button>`).join('')||'<span style="color:#a9a3b0">Nessuna città trovata</span>';
  {const byK={};for(const c of cs)(byK[c.country||'Altro']=byK[c.country||'Altro']||[]).push(c);
-  $('#sel').innerHTML=`<option value=""${cur?'':' selected'}>Scegli una città…</option>`+Object.keys(byK).sort((a,b)=>a.localeCompare(b,'it')).map(k=>`<optgroup label="${esc(k)}">${byK[k].sort((a,b)=>a.city.localeCompare(b.city,'it')).map(c=>`<option value="${esc(c.city)}"${c.city===cur?' selected':''}>${esc(c.city)} (${c.n})</option>`).join('')}</optgroup>`).join('')}
+  $('#sel').innerHTML=`<option value=""${cur?'':' selected'}>Scegli una città…</option>`+Object.keys(byK).sort((a,b)=>a.localeCompare(b,'it')).map(k=>`<optgroup label="${esc(k)}">${byK[k].sort((a,b)=>a.city.localeCompare(b.city,'it')).map(c=>`<option value="${esc(c.city)}"${c.city===cur?' selected':''}>${esc(c.city)} · ${c.n} venue · ${evL(c.e)}</option>`).join('')}</optgroup>`).join('')}
  $('#clist').innerHTML=cs.map(c=>`<option value="${esc(c.city)}">`).join('');
  $('#plist').innerHTML=[...new Set(venues.map(v=>v.country).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
  const c=cs.find(x=>x.city===cur);if(!c){curV=null;curVList=false;$('#bnav').hidden=true}
@@ -529,12 +533,12 @@ function render(){
  }
  $('#city').textContent=c.city;
  const vs=vsOf(cur);
- const visits=vs.reduce((s,v)=>s+(v.visits||[]).length,0);$('#country').textContent=[c.country,vs.length+' venue',c.p+' foto'].filter(Boolean).join(' · ');
- $('#stats').innerHTML=[[vs.length,vs.length==1?'venue':'venue'],[visits,visits==1?'data':'date'],[c.p,c.p==1?'foto':'foto']].map(([n,l])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
+ const visits=sumEv(vs);$('#country').textContent=[c.country,vs.length+' venue',c.p+' foto'].filter(Boolean).join(' · ');
+ $('#stats').innerHTML=[[vs.length,vs.length==1?'venue':'venue'],[visits,visits==1?'evento':'eventi'],[c.p,c.p==1?'foto':'foto']].map(([n,l])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
  if(curV&&!vs.find(v=>v.id===curV))curV=null;
  const one=vs.length===1?vs[0]:vs.find(v=>v.id===curV);
  if(!one){$('#bnav').hidden=true;$('#bbt').textContent=c.city;
-  $('#list').innerHTML=`<div class="vpick"><div class="vpt">${vs.length} venue a ${esc(c.city)}: scegli quale vedere</div>${vs.map((v,i)=>{const p=allPh(v)[0];const g=vGroup(v);const hd=(i===0||vGroup(vs[i-1])!==g)?`<div class="vgh">${VG[g][1]} ${VG[g][0]}</div>`:'';return hd+`<button type="button" class="prow vrow2" data-vsel="${esc(v.id)}">${p?`<img src="${esc(tsrc(p))}" alt="">`:'<em>🏟️</em>'}<span><b>${esc(v.name)}</b><small>${[v.type,v.capacity?'Capienza '+v.capacity:'',allPh(v).length?allPh(v).length+' foto':''].filter(Boolean).map(esc).join(' · ')}</small></span><i>›</i></button>`}).join('')}</div>`}
+  $('#list').innerHTML=`<div class="vpick"><div class="vpt">${vs.length} venue a ${esc(c.city)}: scegli quale vedere</div>${vs.map((v,i)=>{const p=allPh(v)[0];const g=vGroup(v);const hd=(i===0||vGroup(vs[i-1])!==g)?`<div class="vgh">${VG[g][1]} ${VG[g][0]}</div>`:'';return hd+`<button type="button" class="prow vrow2" data-vsel="${esc(v.id)}">${p?`<img src="${esc(tsrc(p))}" alt="">`:'<em>🏟️</em>'}<span><b>${esc(v.name)}</b><small>${[v.type,v.capacity?'Capienza '+v.capacity:'',allPh(v).length?allPh(v).length+' foto':''].filter(Boolean).map(esc).join(' · ')}</small></span>${evB(nEv(v))}<i>›</i></button>`}).join('')}</div>`}
  else{const i=vs.indexOf(one);$('#bbt').textContent=one.name;$('#bnav').hidden=vs.length<2;$('#bpos').textContent=`${i+1}/${vs.length}`;$('#list').innerHTML=card(one)}
  if(location.hash.slice(1)!==slug(cur)){if(!wasD)history.pushState({d:1},'','#'+slug(cur));else history.replaceState(history.state,'','#'+slug(cur))}
 }
@@ -657,9 +661,9 @@ function suggest(){const raw=$('#q').value.trim(),q=norm(raw),box=$('#sugg');sug
  const cs=cities().filter(c=>norm(c.city).includes(q)).sort((a,b)=>rank(a.city)-rank(b.city));
  const vs=venues.filter(v=>norm(v.name).includes(q)||norm(v.address).includes(q)).sort((a,b)=>rank(a.name)-rank(b.name));
  const ks=[...new Set(venues.map(v=>v.country).filter(Boolean))].filter(k=>norm(k).includes(q)).sort((a,b)=>rank(a)-rank(b));
- for(const v of vs.slice(0,6))out.push([rank(v.name)*3+0,`<button type="button" role="option" data-v="${esc(v.id)}"><span class="ic">🎤</span><span>${hl(v.name,q)}</span><small>${esc(v.city)}${v.country?' · '+esc(v.country):''}</small></button>`]);
- for(const c of cs.slice(0,5))out.push([rank(c.city)*3+1,`<button type="button" role="option" data-c="${esc(c.city)}"><span class="ic">🏙️</span><span>${hl(c.city,q)}</span><small>${esc(c.country||'')} · ${c.n} venue</small></button>`]);
- for(const k of ks.slice(0,4)){const n=venues.filter(v=>v.country===k).length;out.push([rank(k)*3+2,`<button type="button" role="option" data-k="${esc(k)}"><span class="ic">🗺️</span><span>${hl(k,q)}</span><small>${n} venue · mostra sulla mappa</small></button>`])}
+ for(const v of vs.slice(0,6))out.push([rank(v.name)*3+0,`<button type="button" role="option" data-v="${esc(v.id)}"><span class="ic">🎤</span><span>${hl(v.name,q)}</span><small>${esc(v.city)}${v.country?' · '+esc(v.country):''}</small>${evB(nEv(v))}</button>`]);
+ for(const c of cs.slice(0,5))out.push([rank(c.city)*3+1,`<button type="button" role="option" data-c="${esc(c.city)}"><span class="ic">🏙️</span><span>${hl(c.city,q)}</span><small>${esc(c.country||'')} · ${c.n} venue</small>${evB(c.e)}</button>`]);
+ for(const k of ks.slice(0,4)){const kv=venues.filter(v=>v.country===k),n=kv.length;out.push([rank(k)*3+2,`<button type="button" role="option" data-k="${esc(k)}"><span class="ic">🗺️</span><span>${hl(k,q)}</span><small>${n} venue · mostra sulla mappa</small>${evB(sumEv(kv))}</button>`])}
  box.innerHTML=out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')||'<button type="button" disabled><span class="ic">🔍</span><span>Nessun risultato</span></button>';box.hidden=false;$('#q').setAttribute('aria-expanded','true')}
 function suggGo(b){if(!b||b.disabled)return;$('#sugg').hidden=true;$('#q').value='';$('#q').blur();
  if(b.dataset.v)goVenue(b.dataset.v);else if(b.dataset.c)openCity(b.dataset.c);
@@ -944,9 +948,9 @@ function listInView(){
  if(z<5){$('#mlist').innerHTML=`<p>I numeri contano le venue della zona e cambiano con lo zoom: nazione, poi città, poi singole venue. Tocca un numero per avvicinarti.</p>`;return}
  const b=LM.getBounds(),vs=mapVenues().filter(v=>{const p=vLL(v);return p&&b.contains(p)}).sort((a,c)=>(a.city+a.name).localeCompare(c.city+c.name,'it'));
  $('#mlist').innerHTML=vs.length?`<p>${vs.length} venue in questa zona</p><div class="vlist">${vs.slice(0,60).map(v=>`<button class="vrow" data-v="${esc(v.id)}"><span class="vc"><i class="gdot" style="background:${VCOL[vGroup(v)]}"></i>${esc(v.city)}</span><span class="vn">${esc(v.name)}</span><span class="va" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p>Nessuna venue in questa zona.</p>'}
-function drawLegend(){const el=$('#mleg');if(!el)return;const cnt=gCnt(venues.filter(vLL)),ks=VORD.filter(i=>cnt[i]);
+function drawLegend(){const el=$('#mleg');if(!el)return;const lv=venues.filter(vLL),cnt=gCnt(lv),ks=VORD.filter(i=>cnt[i]);
  const open=localStorage.getItem('venue-leg')==='1';el.hidden=!ks.length;
- el.innerHTML=`<button type="button" class="lh" data-lh="1" aria-expanded="${open}" aria-label="Legenda colori">${open?'':ks.map(i=>`<i style="background:${VCOL[i]}${HIDG.has(i)?';opacity:.3':''}"></i>`).join('')}Tipi ${open?'▾':'▸'}</button>`+(open?ks.map(i=>`<button type="button" class="lr${HIDG.has(i)?' off':''}" data-g="${i}" aria-pressed="${!HIDG.has(i)}" title="Tocca per mostrare/nascondere"><i style="background:${VCOL[i]}"></i>${VG[i][0]} <small>${cnt[i]}</small></button>`).join(''):'')}
+ el.innerHTML=`<button type="button" class="lh" data-lh="1" aria-expanded="${open}" aria-label="Legenda colori">${open?'':ks.map(i=>`<i style="background:${VCOL[i]}${HIDG.has(i)?';opacity:.3':''}"></i>`).join('')}Tipi ${open?'▾':'▸'}</button>`+(open?ks.map(i=>`<button type="button" class="lr${HIDG.has(i)?' off':''}" data-g="${i}" aria-pressed="${!HIDG.has(i)}" title="Tocca per mostrare/nascondere"><i style="background:${VCOL[i]}"></i>${VG[i][0]} <small>${cnt[i]} · ${evL(sumEv(lv.filter(v=>vGroup(v)===i)))}</small></button>`).join(''):'')}
 function drawScope(){$('#mscope').innerHTML=`<span class="mt">Mappa</span>${isFull()?'<button class="back" data-close="1" aria-label="Chiudi la mappa a tutto schermo">✕</button>':''}`}
 async function drawMap(){
  const show=!cur;$('#mMap').hidden=!cur;$('#mMap').setAttribute('aria-pressed',mapOn);$('#mapbox').hidden=!show;
@@ -1228,8 +1232,9 @@ function instShow(){const L=$('#instl'),ar=$('#instarr');ar.hidden=true;ar.class
 $('#instd').addEventListener('close',()=>{$('#instarr').hidden=true});
 $('#ginst').onclick=instShow;
 instRefresh();
-const APPV=60;
+const APPV=61;
 const NEWS=[
+ [61,['🔢 Accanto a ogni locale vedi quanti eventi ci hai fatto: nella ricerca, nell\'elenco delle città, nella scelta tra più venue e nella legenda della mappa']],
  [60,['🎭 Nuova venue: l\'app distingue il locale dalla compagnia. "Cerca info online" prende solo teatri e sale veri, e se lo stesso nome esiste in più città ti chiede quale. Spettacolo e compagnia vanno in "Tour e date"']],
  [59,['📲 Tasto "Installa l\'app": su Android installa con un tocco, su iPhone mostra i passaggi per metterla sulla schermata Home','🔒 Chi non ha Face ID o impronta può bloccare l\'app con un PIN di 4 cifre','L\'app funziona anche su telefoni e browser più vecchi (iPhone 6s e successivi con iOS 15.4+, Android 8+)']],
  [58,['🎨 Mappa colorata per tipo di venue: teatri viola, palazzetti rossi, stadi verdi, club arancioni… Nella legenda in basso a sinistra tocchi un tipo per nasconderlo o mostrarlo']],
@@ -1264,7 +1269,7 @@ async function start(session){
  const {data:role,error}=await sb.rpc('my_role');myRole=error?null:role;
  if(!myRole){await sb.auth.signOut();started=false;gate(true);$('#gmsg').textContent='Questa email non è nella lista dei tecnici, oppure il tuo accesso è scaduto.';return}
  gate(false);
- $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><button type="button" class="th" id="inst" hidden aria-label="Installa l'app">📲</button><span style="opacity:.5">v59</span>`;
+ $('#who').innerHTML=`<span>${esc(me.email)}</span><button type="button" id="logout">Esci</button><button type="button" class="th" id="theme"></button><button type="button" class="th" id="bio" hidden></button><button type="button" class="th" id="inst" hidden aria-label="Installa l'app">📲</button><span style="opacity:.5">v${APPV}</span>`;
  $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
  {const TH={auto:['🌗','Automatico (come il telefono)'],light:['☀️','Chiaro'],dark:['🌙','Scuro']},NX={auto:'light',light:'dark',dark:'auto'};
   const lab=()=>{const [i,t]=TH[getTheme()];$('#theme').textContent=i;$('#theme').setAttribute('aria-label','Tema: '+t)};lab();
